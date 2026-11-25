@@ -11,7 +11,10 @@ import { SessionUser, SESSION_COOKIE, getSessionMaxAge, getCookieOptions, normal
 import { ensurePurchasesSupport, ensureHRSupport, ensurePersonalRemindersSupport } from './db-selfheal'
 
 // v14 SECURITY: hash وهمي لمقارنات مستخدم غير موجود — تسوية زمن الدخول (منع timing enumeration)
-const DUMMY_HASH = '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy'
+// v127 (تدقيق اختراق): كان الثابت بتكلفة 10 بينما كل hash حقيقي بتكلفة 12 —
+// فرق زمني منتظم (~100ms مقابل ~250ms) يتيح تعداد البريدات بالقياس المتكرر.
+// الآن بتكلفة 12 مطابقة لكل مسارات الإنتاج (init/users/profile).
+const DUMMY_HASH = '$2b$12$QU8gtrMzyStDXdW43oUp0OPDtIkl/UxHQj4ieHxM5eF3y47Z9wXf6'
 
 function getSecretKey(): Uint8Array {
   const secret = process.env.JWT_SECRET
