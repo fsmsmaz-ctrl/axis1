@@ -15,6 +15,11 @@ var ALL_PERMISSIONS = [
   'rpt_daily_site', 'rpt_production', 'rpt_safety', 'rpt_attendance',
   'rpt_revenue', 'rpt_costs', 'rpt_profit', 'rpt_equipment',
   'rpt_weekly', 'rpt_monthly', 'rpt_handover',
+  // v127 (تدقيق اختراق) — إغلاق «المسح الصامت»: مطابقة ALL_PERMISSIONS في users/update —
+  // مفاتيح v97/v121/v123 (المكتبات + خطة الماكينات + سلسلة اعتماد المقاول) كانت
+  // مفقودة هنا فتُسقط من خريطة صلاحيات أي حساب جديد رغم إرسالها من الواجهة.
+  'libraries', 'machine_plans', 'machine_plans_edit',
+  'contractor_tech_review', 'contractor_finance_review', 'contractor_owner_final',
 ]
 
 export async function POST(req: NextRequest) {
