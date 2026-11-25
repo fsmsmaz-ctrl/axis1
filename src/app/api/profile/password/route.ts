@@ -54,7 +54,8 @@ export async function POST(req: NextRequest) {
     if (String(currentPassword) === String(newPassword)) {
       return NextResponse.json({ error: 'same_password', message: 'كلمة المرور الجديدة مطابقة للحالية' }, { status: 400 })
     }
-    var hash = await bcrypt.hash(String(newPassword), 10)
+    // v127: تكلفة 12 — توحيد مع بقية مسارات النظام (كانت 10 فكلمة المرور أضعف خوارزمياً من بقية الحسابات)
+    var hash = await bcrypt.hash(String(newPassword), 12)
     await db.user.update({
       where: { id: user.id },
       data: { password: hash, tokenVersion: { increment: 1 } },
