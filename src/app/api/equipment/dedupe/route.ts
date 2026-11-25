@@ -26,10 +26,11 @@ import { isSystemAdminAccount } from '@/lib/auth'
 // كل حذف يُسجَّل في مفكرة المعدات (EquipmentLog) ليكون قابلاً للمراجعة والاستعادة.
 
 export async function POST(req: NextRequest) {
+  // v127 (تدقيق اختراق): الجلسة أولاً — DDL الشفاء الذاتي لا ينفذ قبل التحقق من الهوية
+  const user = await getAuthUser(req)
+  if (!user) return NextResponse.json({ error: 'unauthorized', message: 'يجب تسجيل الدخول' }, { status: 401 })
   await ensureEquipmentLogSupport()
   try {
-    const user = await getAuthUser(req)
-    if (!user) return NextResponse.json({ error: 'unauthorized', message: 'يجب تسجيل الدخول' }, { status: 401 })
     if (!isSystemAdminAccount(user)) {
       return NextResponse.json({ error: 'forbidden', message: 'تنظيف المعدات المكررة متاح لمدير النظام فقط' }, { status: 403 })
     }
