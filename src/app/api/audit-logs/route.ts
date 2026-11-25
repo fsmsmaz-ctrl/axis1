@@ -57,6 +57,13 @@ export async function GET(req: NextRequest) {
   if (dateFrom || dateTo) {
     where.createdAt = {}
     // v70: حدود اليوم بتوقيت UTC — اتفاقية بقية النظام (كانت منتصف ليل خادم محلي)
+    // v127: حارس NaN — تاريخ تالف كان ينتج Invalid Date وخطأ خادم 500؛ الآن يُرفض 400
+    if (dateFrom && isNaN(new Date(dateFrom + 'T00:00:00.000Z').getTime())) {
+      return NextResponse.json({ error: 'bad_request', message: 'تاريخ البداية غير صحيح' }, { status: 400 })
+    }
+    if (dateTo && isNaN(new Date(dateTo + 'T23:59:59.999Z').getTime())) {
+      return NextResponse.json({ error: 'bad_request', message: 'تاريخ النهاية غير صحيح' }, { status: 400 })
+    }
     if (dateFrom) where.createdAt.gte = new Date(dateFrom + 'T00:00:00.000Z')
     if (dateTo) where.createdAt.lte = new Date(dateTo + 'T23:59:59.999Z')
   }
