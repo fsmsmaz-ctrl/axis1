@@ -32,7 +32,9 @@ export async function GET(req: NextRequest) {
   // v125: السقف 500 كان يقصّ تقارير الفترات الطويلة بصمت — تقرير إيراد/ربح
   // لفترة تفوق 500 تقرير يوماً كان يُبنى من أحدث 500 فقط دون أي تحذير فتنخفض
   // المجاميع خطأً. 5000 يغطي ~13 سنة من التقارير اليومية (مطابق لسقف التكاليف).
-  const limit = Math.min(parseInt(searchParams.get('limit') || '50'), 5000)
+  // v127: حارس NaN — ?limit=abc كان ينتج take: NaN وخطأ خادم 500
+  const limitRaw = parseInt(searchParams.get('limit') || '50')
+  const limit = Math.min(isFinite(limitRaw) && limitRaw > 0 ? limitRaw : 50, 5000)
 
   const where: any = {}
   // v59: فلتر الحالة — يقود قسم «تقارير بانتظار الاعتماد» في لوحة التحكم
