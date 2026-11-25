@@ -35,7 +35,7 @@ export async function DELETE(req: NextRequest) {
     }
 
     var targetResult = await safeDbOp(
-      () => db.user.findUnique({ where: { id: userId as string }, select: { id: true, role: true } }),
+      () => db.user.findUnique({ where: { id: userId as string }, select: { id: true, role: true, email: true } }),
       'البحث عن المستخدم'
     )
     if (!targetResult.success) return targetResult.response
@@ -65,10 +65,18 @@ export async function DELETE(req: NextRequest) {
 
     // Soft delete — prevents orphaned records and DB constraint errors
     // SECURITY: رفع tokenVersion يبطل كل جلسات المستخدم المحذوف فوراً
+    // v127 (تدقيق اختراق): حساب الزائر لا يُحرر بريده عند الحذف الناعم —
+    // كان تحرير البريد (deleted_<id>) يجعل visitor@axis.om حراً، فتعيد
+    // آلية الشفاء الذاتي إنشاء الحساب من جديد بكلمة مرور افتراضية معروفة
+    // (بُعث الحساب المحذوف دون علم الإدارة). بإبقاء البريد مشغولاً بالسجل
+    // المعطل يُتخطى الإنشاء دائماً — إعادة إنشاء الزائر بعد حذفه لا تصبح ممكنة.
+    var visitorSoftDelete = String(targetResult.data.email || '').toLowerCase().trim() === 'visitor@axis.om'
     var deleteResult = await safeDbOp(
       () => db.user.update({
         where: { id: userId as string },
-        data: { active: false, email: 'deleted_' + userId, role: 'deleted', tokenVersion: { increment: 1 } },
+        data: visitorSoftDelete
+          ? { active: false, role: 'deleted', tokenVersion: { increment: 1 } }
+          : { active: false, email: 'deleted_' + userId, role: 'deleted', tokenVersion: { increment: 1 } },
       }),
       'حذف المستخدم'
     )
