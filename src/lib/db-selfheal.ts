@@ -7,6 +7,7 @@
 // - أي فشل يُسجَّل في السجل ولا يعطّل الطلب الأصلي
 
 import bcrypt from 'bcryptjs'
+import crypto from 'crypto'
 import { PrismaClient } from '@prisma/client'
 import { db } from '@/lib/db'
 
@@ -155,9 +156,21 @@ export async function ensureVisitorAccount(): Promise<void> {
   try {
     var existing = await db.user.findUnique({ where: { email: 'visitor@axis.om' }, select: { id: true } })
     if (existing) return
-    // v80 SECURITY: كلمة المرور الافتراضية 'visitor123' تظل للتوافق مع الحساب القائم،
-    // ويمكن للمدير تجاوزها بضبط متغير البيئة VISITOR_PASSWORD في Netlify قبل أول إنشاء
-    var passwordHash = await bcrypt.hash(process.env.VISITOR_PASSWORD || 'visitor123', 12)
+    // v127 (تدقيق اختراق) — إغلاق كلمة المرور الافتراضية المعروفة:
+    // كان الـ fallback الثابت 'visitor123' يعني أن أي شخص يقرأ الكود يجرب
+    // visitor@axis.om / visitor123 ويدخل من الإنترنت، والأخطر: حساب الزائر
+    // المحذوف كان يُبعث بكلمة معروفة للجميع. الآن:
+    //  • إن ضُبط VISITOR_PASSWORD في بيئة النشر فالكلمة منه (طريقة التوزيع القديمة قائمة).
+    //  • إن لم يُضبط فتولَّد كلمة عشوائية طويلة غير قابلة للتخمين ولا تُعرض لأحد —
+    //    حساب الزائر يبقى موجوداً للتوافق مع الجلسات القائمة لكن لا يمكن الدخول به
+    //    حتى يضبط المالك VISITOR_PASSWORD في Vercel ثم يعيد تعيين كلمة الزائر
+    //    من إدارة المستخدمين ويوزعها على من يريد (نفس آلية أي حساب آخر).
+    var visitorPassword = process.env.VISITOR_PASSWORD
+    if (!visitorPassword) {
+      visitorPassword = crypto.randomBytes(24).toString('base64url')
+      console.warn('v127: VISITOR_PASSWORD غير مضبوط — تم إنشاء حساب الزائر بكلمة عشوائية غير معروفة. لتفعيل دخول الزائر: ضبط VISITOR_PASSWORD في Vercel ثم إعادة تعيين كلمة الزائر من إدارة المستخدمين.')
+    }
+    var passwordHash = await bcrypt.hash(visitorPassword, 12)
     await db.user.create({
       data: {
         email: 'visitor@axis.om',
