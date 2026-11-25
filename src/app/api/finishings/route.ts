@@ -23,8 +23,11 @@ export async function GET(req: NextRequest) {
     // M-4 FIX: Pagination
     // v125: السقف 200 كان يقصّ تقرير التسليم بصمت لفترات تجاوز 200 سجل
     // (كان يطلب 500 فيعود 200 دون تحذير). 5000 يجعل التقرير يغطي الفترة كاملة.
-    const page = parseInt(searchParams.get('page') || '1')
-    const limit = Math.min(parseInt(searchParams.get('limit') || '50'), 5000)
+    // v127: حارس NaN — ?page=abc كان ينتج skip سالباً وخطأ خادم 500
+    const pageRaw = parseInt(searchParams.get('page') || '1')
+    const limitRaw = parseInt(searchParams.get('limit') || '50')
+    const page = isFinite(pageRaw) && pageRaw > 0 ? pageRaw : 1
+    const pageLimit = Math.min(isFinite(limitRaw) && limitRaw > 0 ? limitRaw : 50, 5000)
     const where: any = {}
     if (projectId) where.projectId = projectId
 
@@ -35,12 +38,12 @@ export async function GET(req: NextRequest) {
 
     const result = await safeDbOp(
       () => db.finishing.findMany({
-        where, orderBy: { date: 'desc' }, skip: (page - 1) * limit, take: limit,
+        where, orderBy: { date: 'desc' }, skip: (page - 1) * pageLimit, take: pageLimit,
         include: { project: { select: { id: true, name: true, code: true } }, signedByUser: { select: { name: true, nameEn: true } }, submitter: { select: { name: true, nameEn: true } }, approver: { select: { name: true, nameEn: true } } },
       }), 'جلب التشطيبات'
     )
     if (!result.success) return result.response
-    return NextResponse.json({ finishings: result.data, page, limit })
+    return NextResponse.json({ finishings: result.data, page, limit: pageLimit })
   } catch (error: any) {
     return handleDbError(error, 'جلب التشطيبات')
   }
