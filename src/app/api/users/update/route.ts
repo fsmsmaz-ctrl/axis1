@@ -15,6 +15,13 @@ var ALL_PERMISSIONS = [
   'rpt_daily_site', 'rpt_production', 'rpt_safety', 'rpt_attendance',
   'rpt_revenue', 'rpt_costs', 'rpt_profit', 'rpt_equipment',
   'rpt_weekly', 'rpt_monthly', 'rpt_handover',
+  // v127 (تدقيق اختراق) — إغلاق «المسح الصامت»: هذه المفاتيح الستة كانت مفقودة
+  // هنا رغم وجودها في MODULE_PERMISSIONS (الواجهة تعرضها وترسلها)، فكان أي حفظ
+  // لمستخدم (حتى مجرد تغيير اسم) يمحو صلاحياته القائمة من قاعدة البيانات:
+  // المكتبات + خطة الماكينات (مشاهدة/تعديل) + سلسلة اعتماد المقاول الثلاثية v123.
+  // المفتاح hr_manage يظل مدير النظام حصراً (نمط v93 كما هو أدناه).
+  'libraries', 'machine_plans', 'machine_plans_edit',
+  'contractor_tech_review', 'contractor_finance_review', 'contractor_owner_final',
 ]
 
 export async function PATCH(req: NextRequest) {
