@@ -6,7 +6,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { verifyCredentials, createSession, getCookieOptions, SESSION_COOKIE } from '@/lib/auth-server'
 import { db } from '@/lib/db'
-import { checkRateLimit, RateLimitPresets } from '@/lib/rate-limit'
+import { checkRateLimit, resetRateLimit, RateLimitPresets } from '@/lib/rate-limit'
 // v50: الشفاء الذاتي على مسار الدخول — انظر الاستدعاء قبل verifyCredentials
 import { ensurePurchasesSupport, ensureHRSupport, ensureMediaSupport, ensureDriveLineDates } from '@/lib/db-selfheal'
 // v52: إنشاء حساب الزائر تلقائياً عند أول محاولة دخول (قبل verifyCredentials)
@@ -48,13 +48,16 @@ export async function POST(req: NextRequest) {
 
     // v80: طبقة حد ثانية لكل حساب (لا لكل IP فقط) — تدوير X-Forwarded-For لا يكسر مهل
     // 5 محاولات/دقيقة لكل بريد مستهدف، فلا حصار جماعي ولا تخمين بلا حدود
-    var rlAcct = checkRateLimit(req, Object.assign({}, RateLimitPresets.auth, { keyPrefix: 'auth-acct', staticKey: String(email).toLowerCase().trim().slice(0, 120) }))
-    if (rlAcct.limited) {
-      return NextResponse.json(
-        { error: 'too_many_requests', message: 'محاولات كثيرة جداً لهذا الحساب — انتظر دقيقة ثم أعد المحاولة' },
-        { status: 429, headers: { 'Retry-After': String(rlAcct.retryAfter) } }
-      )
-    }
+    //
+    // v127 (تدقيق اختراق) — إغلاق «حصار تسجيل دخول الضحية»: كان بلوغ حد الحساب
+    // يرفض كل المحاولات فوراً حتى المحاولة الصحيحة، فمهاجم يرسل 5 محاولات فاشلة/دقيقة
+    // يبقي صاحب الحساب (أو فريق كامل يستهدف بريداً عاماً) خارج النظام إلى ما لا نهاية.
+    // الآن: بلوغ الحد لا يرفض مباشرة — يُتابَع التحقق، وإن ثبتت صحة كلمة المرور
+    // يُصفَّر عداد الحساب ويكتمل الدخول، وإن خاطئة يُرفض برسالة الانتظار. العداد
+    // لا يتصفر إلا بجلسة ناجحة أو انتهاء النافذة — فلا يفتح مجالاً لتسريع التخمين.
+    var acctKey = String(email).toLowerCase().trim().slice(0, 120)
+    var rlAcct = checkRateLimit(req, Object.assign({}, RateLimitPresets.auth, { keyPrefix: 'auth-acct', staticKey: acctKey }))
+    var accountThrottled = rlAcct.limited
     if (!email || !password) {
       return NextResponse.json(
         { error: 'missing_fields', message: 'البريد الإلكتروني وكلمة المرور مطلوبان' },
@@ -136,11 +139,20 @@ export async function POST(req: NextRequest) {
       )
     }
     if (!user) {
+      if (accountThrottled) {
+        // v127: المحاولة الفاشلة فوق حد الحساب — رسالة الانتظار (العداد ظل يتصاعد، بلا تصفير)
+        return NextResponse.json(
+          { error: 'too_many_requests', message: 'محاولات كثيرة جداً لهذا الحساب — انتظر دقيقة ثم أعد المحاولة' },
+          { status: 429, headers: { 'Retry-After': String(rlAcct.retryAfter || 60) } }
+        )
+      }
       return NextResponse.json(
         { error: 'invalidCredentials', message: 'البريد الإلكتروني أو كلمة المرور غير صحيحة' },
         { status: 401 }
       )
     }
+    // v127: دخول ناجح رغم بلوغ حد الحساب (ضحية الحصار) — تصفير عداد الحساب فوراً
+    if (accountThrottled) resetRateLimit('auth-acct', acctKey)
 
     // v78: متابعة دخول الزائر — يُسجَّل الدخول الناجح لحساب الزائر فقط (دور visitor)
     // بتاريخه ووقته ونوع الجهاز من User-Agent. إطلاق غير حاجب: التسجيل داخل
