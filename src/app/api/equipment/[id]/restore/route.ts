@@ -8,10 +8,11 @@ import { isSystemAdminAccount } from '@/lib/auth'
 
 // v75: استعادة معدة من أرشيف المحذوفات — لمدير النظام فقط (admin@axis.om)
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  // v127 (تدقيق اختراق): الجلسة أولاً — DDL الشفاء الذاتي لا ينفذ قبل التحقق من الهوية
+  const user = await getAuthUser(req)
+  if (!user) return NextResponse.json({ error: 'unauthorized', message: 'يجب تسجيل الدخول' }, { status: 401 })
   await ensureEquipmentLogSupport()
   try {
-    const user = await getAuthUser(req)
-    if (!user) return NextResponse.json({ error: 'unauthorized', message: 'يجب تسجيل الدخول' }, { status: 401 })
     var rl = checkRateLimit(req, RateLimitPresets.write)
     if (rl.limited) {
       return NextResponse.json({ error: 'too_many_requests', message: 'طلبات كثيرة جداً، يرجى الانتظار قليلاً' }, { status: 429, headers: { 'Retry-After': String(rl.retryAfter) } })
