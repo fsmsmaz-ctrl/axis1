@@ -141,14 +141,15 @@ export async function POST(req: NextRequest) {
         data: {
           projectId: String(body.projectId), lineNumber: String(body.lineNumber).trim(),
           startPoint: String(body.startPoint).trim(), endPoint: String(body.endPoint).trim(),
-          totalLength: parseNumber(body.totalLength, 0), diameter: String(body.diameter),
+          // v127: منع القيم السالبة — كان -500 يُخزن فيقول التقدم أطوالاً سالبة
+          totalLength: Math.max(0, parseNumber(body.totalLength, 0)), diameter: String(body.diameter),
           pipeType: String(body.pipeType), soilType: String(body.soilType),
-          depth: parseNumber(body.depth, 0), status: VALID_LINE_STATUS_CREATE.includes(String(body.status || 'not_started')) ? String(body.status || 'not_started') : 'not_started',
+          depth: Math.max(0, parseNumber(body.depth, 0)), status: VALID_LINE_STATUS_CREATE.includes(String(body.status || 'not_started')) ? String(body.status || 'not_started') : 'not_started',
           // v13: سعر المتر الخاص بهذا الخط (فارغ = بدون سعر حتى إدخاله)
           // v14.2 SECURITY: السعر يُقبل فقط من الإدارة العليا ومدير المشروع
           // (المسموح لهم عبر canViewPricing — v78 تشمل مدير النظام) — غيرهم يُنشأ الخط بلا سعر
           pricePerMeter: canViewPricing(user) && (body.pricePerMeter !== undefined && body.pricePerMeter !== null && String(body.pricePerMeter) !== '')
-            ? parseNumber(body.pricePerMeter, 0)
+            ? Math.max(0, parseNumber(body.pricePerMeter, 0))
             : null,
           // v123: عقد المقاول عند إنشاء الخط — اسم المقاول + تاريخ بدء العمل المخطط.
           // المواصفة: يجب إدخال سعر المقاول عند إنشاء الخط وقبل بدء احتساب مستحقاته،
