@@ -15,7 +15,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getAuthUser } from '@/lib/auth-server'
 import { db } from '@/lib/db'
 import { handleDbError } from '@/lib/api-helpers'
-import { isHRManager } from '@/lib/auth'
+import { isHRManager, normalizeRole } from '@/lib/auth'
 import { ensureHRSupport } from '@/lib/db-selfheal'
 import { notifyUsers } from '@/lib/notify'
 import { checkRateLimit, RateLimitPresets } from '@/lib/rate-limit'
@@ -68,8 +68,13 @@ export async function PATCH(
       if (!manager && !isSupervisor) {
         return NextResponse.json({ error: 'forbidden', message: 'فقط المسؤول المباشر أو الإدارة/الموارد البشرية يمكنها البت في الطلبات' }, { status: 403 })
       }
-      if (isOwner && !manager) {
-        return NextResponse.json({ error: 'forbidden', message: 'لا يمكن البت في طلبك الخاص — يُحوَّل تلقائياً لمسؤولك المباشر' }, { status: 403 })
+      // v127 (تدقيق اختراق) — إغلاق فجوة فصل المهام: كان مدير الموارد البشرية
+      // (أو من يملك hr_manage) يستطيع الموافقة على طلب إجازته هو بنفسه وخصم
+      // رصيده بنفسه بلا مراجعة أي طرف. الآن البت الذاتي محظور على الجميع
+      // باستثناء الإدارة العليا ومدير النظام (صاحبا القرار النهائي أصلاً).
+      var isTopOrSysAdmin = me.isSystemAdmin === true || normalizeRole(me.role || '') === 'top_management'
+      if (isOwner && !isTopOrSysAdmin) {
+        return NextResponse.json({ error: 'forbidden', message: 'لا يمكن البت في طلبك الخاص — يُحوَّل تلقائياً لمسؤولك المباشر أو الإدارة العليا' }, { status: 403 })
       }
       if (request.status !== 'pending') {
         return NextResponse.json({ error: 'invalid_state', message: 'تم البت في هذا الطلب مسبقاً' }, { status: 400 })
