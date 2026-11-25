@@ -127,6 +127,22 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Failed to create any users' }, { status: 500 })
     }
 
+    // v127 (تدقيق اختراق): توثيق كل استدعاء ناجح في سجل التدقيق — كان إعادة
+    // الاستدعاء (الذي يعيد تفعيل حساب الأدمن ويصفّر صلاحياته المخصصة) يجري
+    // بلا أثر. الآن كل استدعاء موثق بهوية الحسابات المتأثرة (بلا أي أسرار).
+    try {
+      await db.auditLog.create({
+        data: {
+          action: 'init',
+          entity: 'database',
+          entityId: 'init',
+          details: 'استدعاء تهيئة النظام — الحسابات المُنشأة/المُحدَّثة: ' + createdUsers.join(', '),
+        },
+      })
+    } catch (auditErr) {
+      console.error('init audit log failed:', auditErr)
+    }
+
     return NextResponse.json({ initialized: true, message: 'Database initialized successfully' })
   } catch (error) {
     console.error('Init error:', error)
@@ -135,7 +151,13 @@ export async function POST(req: NextRequest) {
 }
 
 // M-7 FIX: Only return needsInit — no userCount or dbAccessible
-export async function GET() {
+// v127 (تدقيق اختراق): GET علني كان بلا حد معدل — oracle صغير يسمح بتمييز
+// «قاعدة متوقفة» عن «مهيأة» بمسح متكرر. الآن 10 طلبات/دقيقة لكل IP.
+export async function GET(req: NextRequest) {
+  var rl = checkRateLimit(req, { maxRequests: 10, windowSeconds: 60, keyPrefix: 'init-get' })
+  if (rl.limited) {
+    return NextResponse.json({ error: 'too_many_requests', message: 'طلبات كثيرة جداً' }, { status: 429, headers: { 'Retry-After': String(rl.retryAfter) } })
+  }
   try {
     var userCount = await db.user.count()
     return NextResponse.json({ needsInit: userCount === 0 })
@@ -143,4 +165,3 @@ export async function GET() {
     return NextResponse.json({ needsInit: true })
   }
 }
-
