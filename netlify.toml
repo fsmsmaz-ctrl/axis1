@@ -5,6 +5,8 @@
 [build.environment]
   NODE_VERSION = "22"
 
+# v127: إصلاح صياغة ترويسات Netlify — كانت الكتلة مكسورة بنيوياً ([eaders]])
+# فلا تُطبَّق أي ترويسة من هذا الملف (الmiddleware يضبط نفس الترويسات وقت التشغيل)
 [[headers]]
   for = "/*"
   [headers.values]
