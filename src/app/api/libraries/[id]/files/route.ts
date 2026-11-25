@@ -118,6 +118,22 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
       )
     }
 
+    // v127 (تدقيق اختراق) — إغلاق «HTML المُخزّن»: قائمة data: كانت تقبل أي MIME
+    // بما فيها text/html وimage/svg+xml — payload نصاب قابع في القاعدة يتتحول
+    // XSS مُخزّناً أول ما يعرض الملف inline مستقبلاً (iframe/object/معاينة).
+    // الآن تُرفض صراحةً صيغ التنفيذ النشط — باقي صيغ العمل (صور/مستندات/فيديو/
+    // صوت/أرشيف) كلها مقبولة كما كانت، والروابط https غير متأثرة.
+    var mimeBlocked = ['text/html', 'application/xhtml+xml', 'image/svg+xml', 'text/xml', 'application/xml', 'text/javascript', 'application/javascript', 'application/x-javascript', 'text/ecmascript', 'application/ecmascript', 'application/x-httpd-php']
+    if (isAllowedDataUrl) {
+      var mimeMatch = url.match(/^data:([A-Za-z0-9.+-]+\/[A-Za-z0-9.+-]+);base64,/)
+      if (mimeMatch && mimeBlocked.indexOf(mimeMatch[1].toLowerCase()) !== -1) {
+        return NextResponse.json(
+          { error: 'invalid_url', message: 'هذه الصيغة (' + mimeMatch[1] + ') غير مسموح رفعها لأسباب أمنية — حوّل الملف إلى PDF أو صورة وارفعه من جديد' },
+          { status: 400 }
+        )
+      }
+    }
+
     var fileType = VALID_FILE_TYPES.includes(String(body.fileType)) ? String(body.fileType) : 'other'
 
     const result = await safeDbOp(
