@@ -46,11 +46,12 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     if (body.lineNumber !== undefined) updateData.lineNumber = String(body.lineNumber).trim()
     if (body.startPoint !== undefined) updateData.startPoint = String(body.startPoint).trim()
     if (body.endPoint !== undefined) updateData.endPoint = String(body.endPoint).trim()
-    if (body.totalLength !== undefined) updateData.totalLength = parseNumber(body.totalLength, 0)
+    // v127: منع القيم السالبة
+    if (body.totalLength !== undefined) updateData.totalLength = Math.max(0, parseNumber(body.totalLength, 0))
     if (body.diameter !== undefined) updateData.diameter = String(body.diameter)
     if (body.pipeType !== undefined) updateData.pipeType = String(body.pipeType)
     if (body.soilType !== undefined) updateData.soilType = String(body.soilType)
-    if (body.depth !== undefined) updateData.depth = parseNumber(body.depth, 0)
+    if (body.depth !== undefined) updateData.depth = Math.max(0, parseNumber(body.depth, 0))
     // v13: سعر المتر الخاص بالخط — تغييره يعيد حساب كل تقارير هذا الخط بدقة
     // SECURITY FIX: تغيير السعر مقيّد بالإدارة العليا ومدير المشروع فقط لأنه يعيد
     // كتابة الإيرادات التاريخية (بما فيها التقارير المعتمدة) — وهو فعل مالي إداري
