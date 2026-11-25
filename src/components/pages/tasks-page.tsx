@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -15,7 +15,8 @@ import {
 import {
   ListChecks, Plus, Paperclip, History, Play, PauseCircle, Send, CheckCircle2,
   Undo2, XCircle, Loader2, Clock, AlertTriangle, Filter, BarChart3, Download, ShieldCheck,
-  Search, BellRing, CalendarClock, ArrowUpDown, NotebookPen, Pencil, Trash2, FileText
+  Search, BellRing, CalendarClock, ArrowUpDown, NotebookPen, Pencil, Trash2, FileText,
+  RefreshCw, LayoutGrid, Table2
 } from 'lucide-react'
 import { useAppStore } from '@/lib/store'
 import { authedFetch } from '@/lib/api-client'
@@ -111,7 +112,14 @@ function emptyPersonalForm() {
 function downloadPersonalCsv(rows: any[]) {
   const P: Record<string, string> = { urgent: 'عاجلة', high: 'عالية', normal: 'عادية', low: 'منخفضة' }
   const head = ['العنوان', 'الضرورة', 'تاريخ النهاية', 'الحالة', 'أُنجزت في', 'سُجلت في', 'التفاصيل']
-  const esc = (v: any) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'
+  // v127 (تدقيق اختراق): إغلاق حقن صيغ CSV — قيمة تبدأ بـ = + - @ (مثل
+  // =HYPERLINK أو =cmd) تُنفَّذ كصيغة عند فتح الملف في Excel؛ فبادئة الاقتباس
+  // المفردة تُجبر Excel على معاملتها نصاً.
+  const esc = (v: any) => {
+    let t = String(v == null ? '' : v)
+    if (/^[=+\-@\t\r]/.test(t)) t = "'" + t
+    return '"' + t.replace(/"/g, '""') + '"'
+  }
   const lines = [head.map(esc).join(',')]
   for (const r of rows) {
     const st = r.done ? 'منجزة' : (new Date(r.dueDate).getTime() < Date.now() ? 'متأخرة' : 'قيد الانتظار')
@@ -177,9 +185,14 @@ export default function TasksPage() {
   const [showFilters, setShowFilters] = useState(false)
 
   // v119: البحث السريع + الفلاتر السريعة + الترتيب — تسهيل الاستخدام
+  // v127: آخر تبويب وعرض وفلتر سريع يُحفظان محلياً — فتح القسم يعيدك لآخر حالة استخدمتها
   const [q, setQ] = useState('')
   const [quick, setQuick] = useState<'all' | 'today' | 'week' | 'late' | 'done'>('all')
-  const [sortBy, setSortBy] = useState<'due' | 'created' | 'priority'>('due')
+  const [sortBy, setSortBy] = useState<'due' | 'created' | 'priority' | 'updated'>('due')
+  const [viewMode, setViewMode] = useState<'table' | 'board'>(() => {
+    try { return (typeof window !== 'undefined' && window.localStorage.getItem('tasks.viewMode')) === 'board' ? 'board' : 'table' } catch { return 'table' }
+  })
+  const searchRef = useRef<HTMLInputElement>(null)
 
   // v119: قسم «تذكيراتي» — تصنيف العرض + تنبيهات مهامي + نافذة تعديل الموعد
   const [remBucket, setRemBucket] = useState<'all' | 'overdue' | 'today' | 'tomorrow' | 'week' | 'later'>('all')
@@ -383,9 +396,45 @@ export default function TasksPage() {
     fetchPersonal()
   }, [])
 
+  // v127: حفظ آخر تبويب وفلاتر سريعة وعرض وترتيب — استمرار تجربة المستخدم بين الجلسات
+  useEffect(() => {
+    try {
+      window.localStorage.setItem('tasks.tab', tab)
+      window.localStorage.setItem('tasks.quick', quick)
+      window.localStorage.setItem('tasks.sortBy', sortBy)
+      window.localStorage.setItem('tasks.viewMode', viewMode)
+    } catch {}
+  }, [tab, quick, sortBy, viewMode])
+
+  // v127: اختصار البحث — «/» أو Ctrl+K يركّز حقل البحث فوراً (خارج الحقول النصية)
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      const el = e.target as HTMLElement | null
+      const typing = !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)
+      if ((e.key === '/' && !typing) || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k')) {
+        e.preventDefault()
+        searchRef.current?.focus()
+        searchRef.current?.select()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
   // v77: قائمة الموظفين تُجلب للمديرين فقط —
   // تستخدم في فلتر الإسناد ونوافذ الإنشاء/التعديل، والموظف لا يحتاجها
   useEffect(() => { if (viewer.isManager) fetchUsers() }, [viewer.isManager])
+
+  // v127: استعادة آخر تبويب بعد معرفة الدور — المدير يعود لآخر تبويب استخدمه،
+  // والموظف يُفتح على «تذكيراتي» مباشرة (تبويبا المهام والأداء للإدارة فقط
+  // فلا يجوز استعادتهما لموظف — كان قد يتركه على صفحة فارغة)
+  useEffect(() => {
+    if (!viewer.userId) return
+    let saved: string | null = null
+    try { saved = window.localStorage.getItem('tasks.tab') } catch {}
+    if (viewer.isManager && (saved === 'tasks' || saved === 'perf' || saved === 'reminders')) setTab(saved)
+    else if (!viewer.isManager) setTab('reminders')
+  }, [viewer.userId, viewer.isManager])
 
   useEffect(() => { if (tab === 'perf') fetchPerf(perfMonth) }, [tab])
 
@@ -467,10 +516,65 @@ export default function TasksPage() {
     // v119: الترتيب — الأقرب موعداً (الافتراضي) / الأولوية / الأحدث إنشاءً
     const sorted = [...list]
     if (sortBy === 'created') sorted.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+    else if (sortBy === 'updated') sorted.sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
     else if (sortBy === 'priority') sorted.sort((a, b) => ((PRIORITY_RANK[a.priority] ?? 2) - (PRIORITY_RANK[b.priority] ?? 2)) || (new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime()))
     else sorted.sort((a, b) => new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime())
     return sorted
   }, [tasks, f, viewer, q, quick, sortBy])
+
+  // v127: عدّادات الفلاتر السريعة — العدد الفعلي لكل زر فلتر (بعد فلتر الخصوصية للموظف)
+  const quickCounts = useMemo(() => {
+    const now = Date.now()
+    const scoped = tasks.filter((t) => !viewer.isManager && viewer.userId ? t.assigneeId === viewer.userId : true)
+    const c = { all: 0, today: 0, week: 0, late: 0, done: 0 }
+    for (const t of scoped) {
+      c.all += 1
+      const openQ = !['closed', 'cancelled'].includes(t.status)
+      const dueT = new Date(t.dueDate)
+      if (openQ && dayDiff(dueT, new Date(now)) === 0) c.today += 1
+      if (openQ && dueT.getTime() >= now && dueT.getTime() <= now + 7 * 86400000) c.week += 1
+      if (openQ && dueT.getTime() < now) c.late += 1
+      if (!openQ) c.done += 1
+    }
+    return c
+  }, [tasks, viewer])
+
+  // v127: تصدير القائمة المطابقة CSV (للإدارة) — نفس نمط تقرير تذكيراتي مع حصن صيغ Excel
+  function exportTasksCsv() {
+    const head = ['#', 'العنوان', 'الموظف', 'الأولوية', 'الحالة', 'موعد الإنجاز', 'أُنشئت في', 'آخر تحديث', 'التصنيف', 'التأخير الفعلي']
+    const esc = (v: any) => {
+      let t = String(v == null ? '' : v)
+      if (/^[=+\-@\t\r]/.test(t)) t = "'" + t
+      return '"' + t.replace(/"/g, '""') + '"'
+    }
+    const lines = [head.map(esc).join(',')]
+    for (const t of filtered) {
+      const open = !['closed', 'cancelled'].includes(t.status)
+      const due = new Date(t.dueDate).getTime()
+      const rawDelay = open ? (Date.now() - due) / 60000 : (t.closedAt ? (new Date(t.closedAt).getTime() - due) / 60000 : 0)
+      const effDelay = Math.max(0, rawDelay - (t.waitingMinutes || 0))
+      lines.push([
+        '#' + t.taskNumber,
+        t.title,
+        userName(t.assignee),
+        isAr ? PRIORITY[t.priority]?.ar : PRIORITY[t.priority]?.en,
+        isAr ? STATUS[t.status]?.ar : STATUS[t.status]?.en,
+        new Date(t.dueDate).toLocaleString('ar-EG'),
+        new Date(t.createdAt).toLocaleString('ar-EG'),
+        new Date(t.updatedAt).toLocaleString('ar-EG'),
+        t.category || '',
+        effDelay > 0 ? fmtDur(effDelay, isAr) : '',
+      ].map(esc).join(','))
+    }
+    const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' })
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(blob)
+    a.download = 'المهام-' + new Date().toISOString().split('T')[0] + '.csv'
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    URL.revokeObjectURL(a.href)
+  }
 
   // ─── الملخص السريع ───
   const summary = useMemo(() => {
@@ -924,18 +1028,18 @@ export default function TasksPage() {
           <div className="space-y-2.5">
             <div className="relative">
               <Search className="h-4 w-4 absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-              <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('بحث سريع: عنوان المهمة أو رقمها #12 أو التصنيف...', 'Quick search: title, #12 or category...')} className="ps-9" />
+              <Input ref={searchRef} value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('بحث سريع: عنوان المهمة أو رقمها #12 أو التصنيف (اضغط / للبحث)', 'Quick search: title, #12 or category (press / to search)')} className="ps-9" />
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
               {([
-                { k: 'all', label: t('الكل', 'All') },
-                { k: 'today', label: t('تستحق اليوم', 'Due today') },
-                { k: 'week', label: t('هذا الأسبوع', 'This week') },
-                { k: 'late', label: t('متأخرة', 'Late') },
-                { k: 'done', label: t('المنجزة', 'Completed') },
+                { k: 'all', label: t('الكل', 'All'), n: quickCounts.all },
+                { k: 'today', label: t('تستحق اليوم', 'Due today'), n: quickCounts.today },
+                { k: 'week', label: t('هذا الأسبوع', 'This week'), n: quickCounts.week },
+                { k: 'late', label: t('متأخرة', 'Late'), n: quickCounts.late },
+                { k: 'done', label: t('المنجزة', 'Completed'), n: quickCounts.done },
               ] as const).map((c) => (
-                <button key={c.k} onClick={() => setQuick(c.k)} className={'rounded-full border px-3 py-1 text-xs font-medium transition-colors ' + (quick === c.k ? 'bg-primary text-primary-foreground border-primary' : 'bg-card text-muted-foreground border-border hover:bg-muted/50')}>
-                  {c.label}
+                <button key={c.k} onClick={() => setQuick(c.k)} className={'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors ' + (quick === c.k ? 'bg-primary text-primary-foreground border-primary' : 'bg-card text-muted-foreground border-border hover:bg-muted/50') + (c.k !== 'all' && c.n > 0 && quick !== c.k ? ' border-red-200 text-red-700' : '')}>
+                  {c.label} <span className={'rounded-full px-1.5 min-w-[18px] text-[10px] font-bold ' + (quick === c.k ? 'bg-white/25' : 'bg-muted')}>{c.n}</span>
                 </button>
               ))}
               <span className="w-px h-5 bg-border mx-1 hidden sm:block" />
@@ -945,8 +1049,32 @@ export default function TasksPage() {
                   <SelectItem value="due">{t('الترتيب: الأقرب موعداً', 'Sort: soonest due')}</SelectItem>
                   <SelectItem value="priority">{t('الترتيب: الأولوية', 'Sort: priority')}</SelectItem>
                   <SelectItem value="created">{t('الترتيب: الأحدث إنشاءً', 'Sort: newest first')}</SelectItem>
+                  <SelectItem value="updated">{t('الترتيب: الأحدث تحديثاً', 'Sort: recently updated')}</SelectItem>
                 </SelectContent>
               </Select>
+
+              {/* v127: مبدّل العرض — جدول أو لوحة أعمدة بالحالة */}
+              <div className="inline-flex rounded-lg border border-border overflow-hidden">
+                <button title={t('عرض جدول', 'Table view')} onClick={() => setViewMode('table')} className={'px-2.5 py-1.5 ' + (viewMode === 'table' ? 'bg-primary text-primary-foreground' : 'bg-card text-muted-foreground hover:bg-muted/50')}>
+                  <Table2 className="h-4 w-4" />
+                </button>
+                <button title={t('عرض لوحة بالحالة', 'Status board view')} onClick={() => setViewMode('board')} className={'px-2.5 py-1.5 border-s border-border ' + (viewMode === 'board' ? 'bg-primary text-primary-foreground' : 'bg-card text-muted-foreground hover:bg-muted/50')}>
+                  <LayoutGrid className="h-4 w-4" />
+                </button>
+              </div>
+
+              {/* v127: تحديث القائمة يدوياً دون إعادة تحميل الصفحة */}
+              <Button variant="outline" size="sm" onClick={() => { fetchTasks(); fetchPersonal() }} disabled={loading} title={t('تحديث القائمة', 'Refresh list')}>
+                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
+              </Button>
+
+              {/* v127: تصدير القائمة المطابقة CSV — للإدارة */}
+              {viewer.isManager && filtered.length > 0 && (
+                <Button variant="outline" size="sm" onClick={exportTasksCsv} title={t('تصدير القائمة المعروضة CSV', 'Export visible list as CSV')}>
+                  <Download className="h-4 w-4" /> {t('تصدير', 'Export')}
+                </Button>
+              )}
+
               <Button variant="outline" size="sm" onClick={() => setShowFilters(!showFilters)}>
                 <Filter className="h-4 w-4 ms-1" /> {t('فلاتر متقدمة', 'Advanced filters')}
                 {(f.assigneeId || f.status || f.priority || f.category || f.createdFrom || f.createdTo || f.dueFrom || f.dueTo || f.lateOnly) && (
@@ -1025,11 +1153,56 @@ export default function TasksPage() {
             </Card>
           )}
 
-          {/* القائمة: جدول للحاسوب + بطاقات للهاتف */}
+          {/* القائمة: جدول للحاسوب + بطاقات للهاتف + لوحة أعمدة (v127) */}
           {loading ? (
             <div className="flex justify-center py-16"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div>
           ) : filtered.length === 0 ? (
             <Card><CardContent className="py-16 text-center text-muted-foreground">{viewer.isManager ? t('لا توجد مهام مطابقة', 'No matching tasks') : t('لا توجد مهام موكّلة إليك حالياً — ستظهر هنا فور إسناد مهمة جديدة إليك', 'No tasks assigned to you yet — new assignments will appear here')}</CardContent></Card>
+          ) : viewMode === 'board' ? (
+            /* v127: لوحة الأعمدة — نظرة فورية لتوزيع المهام على الحالات، عرض قراءة، النقرة تفتح التفاصيل */
+            <div className="flex gap-3 overflow-x-auto pb-2 -mx-1 px-1">
+              {([
+                { keys: ['new'], ar: 'جديدة', en: 'New', cls: 'bg-slate-400' },
+                { keys: ['in_progress', 'returned'], ar: 'قيد التنفيذ ومعادة', en: 'In Progress & Returned', cls: 'bg-blue-500' },
+                { keys: ['waiting'], ar: 'بانتظار جهة', en: 'Waiting (3rd party)', cls: 'bg-amber-500' },
+                { keys: ['ready_review'], ar: 'جاهزة للمراجعة', en: 'Ready for Review', cls: 'bg-violet-500' },
+                { keys: ['closed', 'cancelled'], ar: 'منتهية', en: 'Closed & Cancelled', cls: 'bg-emerald-500' },
+              ] as any[]).map((col) => {
+                const colTasks = filtered.filter((tk) => col.keys.includes(tk.status))
+                return (
+                  <div key={col.ar} className="min-w-[240px] w-[240px] shrink-0 space-y-2">
+                    <div className="flex items-center gap-1.5 px-1">
+                      <span className={'h-2 w-2 rounded-full ' + col.cls} />
+                      <span className="text-xs font-semibold">{isAr ? col.ar : col.en}</span>
+                      <span className="text-[10px] text-muted-foreground bg-muted rounded-full px-1.5">{colTasks.length}</span>
+                    </div>
+                    {colTasks.length === 0 ? (
+                      <div className="rounded-xl border border-dashed p-4 text-center text-[11px] text-muted-foreground">{t('لا مهام', 'Empty')}</div>
+                    ) : (
+                      colTasks.map((task) => {
+                        const rel = relDueLabel(task)
+                        const doneCol = col.keys.includes('closed') || col.keys.includes('cancelled')
+                        return (
+                          <button key={task.id} onClick={() => openDetail(task.id)} className={'w-full text-start rounded-xl border border-s-4 bg-card p-2.5 shadow-sm hover:shadow-md transition-shadow active:bg-muted/40 ' + rowTone(task).border + ' ' + rowTone(task).bg}>
+                            <div className="flex items-start justify-between gap-1.5">
+                              <span className="text-[10px] font-mono text-muted-foreground">#{task.taskNumber}</span>
+                              <span className={'rounded-full px-1.5 py-0.5 text-[9px] font-medium ' + (PRIORITY[task.priority]?.chip || 'bg-slate-100 text-slate-700')}>{isAr ? PRIORITY[task.priority]?.ar : PRIORITY[task.priority]?.en}</span>
+                            </div>
+                            <div className={'text-xs font-medium leading-snug mt-1 line-clamp-3' + (doneCol ? ' line-through text-muted-foreground' : '')}>{task.title}</div>
+                            <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                              {viewer.isManager && <span className="text-[10px] text-muted-foreground truncate max-w-[100px]">{userName(task.assignee)}</span>}
+                              <span className={'rounded-full px-1.5 py-0.5 text-[9px] font-semibold ' + rel.cls}>{rel.text}</span>
+                              {(task._count?.attachments || 0) > 0 && <span className="text-[10px] text-muted-foreground inline-flex items-center gap-0.5"><Paperclip className="h-2.5 w-2.5" />{task._count.attachments}</span>}
+                              {task.recurring && <Badge variant="outline" className="text-[9px] px-1 py-0">{t('دورية', 'Recurring')}</Badge>}
+                            </div>
+                          </button>
+                        )
+                      })
+                    )}
+                  </div>
+                )
+              })}
+            </div>
           ) : (
             <>
               {/* جدول الحاسوب */}
@@ -1453,6 +1626,17 @@ export default function TasksPage() {
               <div className="space-y-1.5">
                 <Label className="text-xs">{t('موعد الإنجاز المطلوب *', 'Due date & time *')}</Label>
                 <Input type="datetime-local" value={form.dueDate} onChange={(e) => setForm({ ...form, dueDate: e.target.value })} />
+                {/* v127: مواعيد سريعة — نقرة واحدة بدل التنقل في التقويم */}
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {([
+                    { label: t('اليوم 5م', 'Today 5pm'), f: () => { const d = new Date(); d.setHours(17, 0, 0, 0); return d } },
+                    { label: t('غداً 9ص', 'Tomorrow 9am'), f: () => { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(9, 0, 0, 0); return d } },
+                    { label: t('بعد أسبوع', 'In a week'), f: () => { const d = new Date(); d.setDate(d.getDate() + 7); d.setHours(9, 0, 0, 0); return d } },
+                    { label: t('بعد شهر', 'In a month'), f: () => { const d = new Date(); d.setMonth(d.getMonth() + 1); d.setHours(9, 0, 0, 0); return d } },
+                  ] as any[]).map((b, i) => (
+                    <button key={i} type="button" onClick={() => setForm({ ...form, dueDate: toLocalInput(b.f()) })} className="rounded-full border border-border px-2.5 py-1 text-[11px] text-muted-foreground hover:bg-muted hover:text-foreground transition-colors">{b.label}</button>
+                  ))}
+                </div>
               </div>
               <div className="space-y-1.5">
                 <Label className="text-xs">{t('الأولوية', 'Priority')}</Label>
@@ -1520,6 +1704,41 @@ export default function TasksPage() {
                   {detail.recurring ? ' · ' + t('متكررة ', 'Recurring: ') + (isAr ? RECURRING[detail.recurring]?.ar : RECURRING[detail.recurring]?.en) : ''}
                 </DialogDescription>
               </DialogHeader>
+
+              {/* v127: مسار تقدم المهمة — رؤية فورية لموقع المهمة في دورة حياتها */}
+              {(() => {
+                const stNow = detail.status
+                const steps = [
+                  { k: 'new', ar: 'جديدة', en: 'New' },
+                  { k: 'in_progress', ar: 'قيد التنفيذ', en: 'In Progress' },
+                  { k: 'ready_review', ar: 'مراجعة', en: 'Review' },
+                  { k: 'closed', ar: 'مغلقة', en: 'Closed' },
+                ]
+                const idxOf = stNow === 'ready_review' ? 2 : stNow === 'closed' ? 3 : (['in_progress', 'returned', 'waiting'].includes(stNow) ? 1 : 0)
+                const sideNote = stNow === 'waiting' ? t('موقوفة مؤقتاً بانتظار جهة خارجية', 'Paused waiting for external party') : stNow === 'returned' ? t('معادة للتعديل وإعادة التنفيذ', 'Returned for revision') : stNow === 'cancelled' ? t('ملغاة', 'Cancelled') : null
+                return (
+                  <div className="rounded-xl border p-3 bg-muted/20">
+                    <div className="flex items-center">
+                      {steps.map((st, i) => (
+                        <div key={st.k} className="flex items-center flex-1 last:flex-none">
+                          <div className="flex flex-col items-center gap-1">
+                            <div className={'h-7 w-7 rounded-full flex items-center justify-center text-[11px] font-bold border-2 transition-colors ' + (i < idxOf ? 'bg-primary text-primary-foreground border-primary' : i === idxOf && stNow !== 'cancelled' ? 'bg-primary/15 text-primary border-primary' : 'bg-card text-muted-foreground border-border')}>
+                              {i < idxOf ? <CheckCircle2 className="h-4 w-4" /> : i + 1}
+                            </div>
+                            <div className={'text-[10px] whitespace-nowrap ' + (i === idxOf && stNow !== 'cancelled' ? 'font-bold text-primary' : 'text-muted-foreground')}>{isAr ? st.ar : st.en}</div>
+                          </div>
+                          {i < steps.length - 1 && <div className={'flex-1 h-0.5 mx-1 rounded ' + (i < idxOf ? 'bg-primary' : 'bg-border')} />}
+                        </div>
+                      ))}
+                    </div>
+                    {sideNote && (
+                      <div className={'mt-2 rounded-lg border px-2.5 py-1.5 text-[11px] inline-flex items-center gap-1.5 ' + (stNow === 'cancelled' ? 'bg-gray-100 border-gray-300 text-gray-600' : stNow === 'waiting' ? 'bg-amber-50 border-amber-200 text-amber-800' : 'bg-orange-50 border-orange-200 text-orange-800')}>
+                        <AlertTriangle className="h-3 w-3 shrink-0" /> {sideNote}
+                      </div>
+                    )}
+                  </div>
+                )
+              })()}
 
               {/* معلومات المهمة */}
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-2.5 text-sm rounded-xl border p-3.5 bg-muted/20">
@@ -1773,6 +1992,15 @@ export default function TasksPage() {
               <div className="space-y-1.5">
                 <Label className="text-xs">{t('تاريخ نهاية المهمة *', 'End date & time *')}</Label>
                 <Input type="datetime-local" value={pForm.dueDate} onChange={(e) => setPForm({ ...pForm, dueDate: e.target.value })} />
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {([
+                    { label: t('اليوم 5م', 'Today 5pm'), f: () => { const d = new Date(); d.setHours(17, 0, 0, 0); return d } },
+                    { label: t('غداً 9ص', 'Tomorrow 9am'), f: () => { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(9, 0, 0, 0); return d } },
+                    { label: t('بعد أسبوع', 'In a week'), f: () => { const d = new Date(); d.setDate(d.getDate() + 7); d.setHours(9, 0, 0, 0); return d } },
+                  ] as any[]).map((b, i) => (
+                    <button key={i} type="button" onClick={() => setPForm({ ...pForm, dueDate: toLocalInput(b.f()) })} className="rounded-full border border-border px-2.5 py-1 text-[11px] text-muted-foreground hover:bg-muted hover:text-foreground transition-colors">{b.label}</button>
+                  ))}
+                </div>
               </div>
               <div className="space-y-1.5">
                 <Label className="text-xs">{t('ضرورة المهمة', 'Priority')}</Label>
@@ -1955,5 +2183,3 @@ export default function TasksPage() {
     </div>
   )
 }
-
-
