@@ -8,12 +8,13 @@ import { ensureEquipmentLogSupport } from '@/lib/db-selfheal'
 import { logEquipmentChange } from '@/lib/api-helpers'
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  // v75: يضمن عمودي الحذف الناعم قبل أي استعلام
-  await ensureEquipmentLogSupport()
+  // v127 (تدقيق اختراق): الجلسة أولاً — DDL الشفاء الذاتي لا ينفذ قبل التحقق من الهوية
   var user = await getAuthUser(req)
   if (!user) {
     return NextResponse.json({ error: 'unauthorized', message: 'يجب تسجيل الدخول' }, { status: 401 })
   }
+  // v75: يضمن عمودي الحذف الناعم قبل أي استعلام
+  await ensureEquipmentLogSupport()
 
   var { id } = await params
 
