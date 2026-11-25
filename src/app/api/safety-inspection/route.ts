@@ -23,8 +23,9 @@ export async function GET(req: NextRequest) {
   var searchParams = new URL(req.url).searchParams
   var projectId = searchParams.get('projectId')
   var reportDate = searchParams.get('reportDate')
+  // v127: حارس NaN — ?limit=abc كان ينتج take: NaN ويولد خطأ خادم 500
   var limit = parseInt(searchParams.get('limit') || '50')
-
+  if (!isFinite(limit) || limit < 1) limit = 50
   if (limit > 200) limit = 200
 
   var where: any = {}
