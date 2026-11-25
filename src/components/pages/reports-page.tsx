@@ -217,8 +217,15 @@ export default function ReportsPage() {
       return
     }
     // Escape cells and prepend UTF-8 BOM so Excel opens Arabic correctly
+    // v127 (تدقيق اختراق): إغلاق حقن صيغ CSV — قيمة تبدأ بـ = + - @ تُنفَّذ
+    // كصيغة/DDE عند الفتح في Excel؛ بادئة الاقتباس المفردة تعاملها نصاً.
+    const csvGuard = (c: any) => {
+      let t = String(c ?? '')
+      if (/^[=+\-@\t\r]/.test(t)) t = "'" + t
+      return '"' + t.replace(/"/g, '""') + '"'
+    }
     const csv = '\uFEFF' + rows
-      .map(row => row.map(cell => '"' + String(cell ?? '').replace(/"/g, '""') + '"').join(','))
+      .map(row => row.map(csvGuard).join(','))
       .join('\r\n')
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
     const url = URL.createObjectURL(blob)
