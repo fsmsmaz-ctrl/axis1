@@ -2,7 +2,12 @@ import { NextRequest, NextResponse } from 'next/server'
 import { jwtVerify } from 'jose'
 
 // FIX-6.3: Removed /api/auth/login (route doesn't exist — actual login is POST /api/auth)
-var PUBLIC_PATHS = ['/api/auth', '/api/auth/me', '/api/init']
+// v127 (تدقيق اختراق): /api/cron تُستثنى من مصادقة الجلسة — Vercel Cron يرسل
+// Authorization: Bearer <CRON_SECRET> (نص عشوائي وليس JWT) فكان الـ middleware
+// يرفضه بـ401 قبل وصول الطلب للمسار أصلاً (فشل مغلقة: المهمة اليومية ميتة).
+// المسار الآن يحمي نفسه ذاتياً ببوابة صارمة داخل route.ts (سر CRON_SECRET
+// بمقارنة زمن-ثابت، وإلا جلسة إدارية عالية فقط) — لا مجهول يصل إلى التشغيل.
+var PUBLIC_PATHS = ['/api/auth', '/api/auth/me', '/api/init', '/api/cron']
 
 function getSecretKey(): Uint8Array {
   var secret = process.env.JWT_SECRET
