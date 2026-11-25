@@ -132,14 +132,15 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     if (!oldResult.success) return oldResult.response
     if (!oldResult.data) return NextResponse.json({ error: 'not_found', message: 'المشروع غير موجود' }, { status: 404 })
 
-    var totalLength = parseNumber(body.totalLength, 0)
+    // v127: منع القيم السالبة
+    var totalLength = Math.max(0, parseNumber(body.totalLength, 0))
     // v13: سعر المشروع أصبح احتياطياً — لا نصفره إذا لم يُرسل النموذج
     // v14.2 SECURITY: السعر يُقبل فقط من الإدارة العليا ومدير المشروع
     // (المسموح لهم عبر canViewPricing — v78 تشمل مدير النظام) — غيرهم يُتجاهل طلبه للسعر بصمت
     var pricePerMeter: number | null | undefined = undefined
     if (canViewPricing(user) && body.pricePerMeter !== undefined) {
       pricePerMeter = (body.pricePerMeter !== null && String(body.pricePerMeter) !== '')
-        ? parseNumber(body.pricePerMeter, 0)
+        ? Math.max(0, parseNumber(body.pricePerMeter, 0))
         : null
     }
     var startDate = body.startDate ? new Date(body.startDate) : oldResult.data.startDate
