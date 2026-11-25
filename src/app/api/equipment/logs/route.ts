@@ -12,10 +12,11 @@ import { hasPermission, isSystemAdminAccount } from '@/lib/auth'
 // في نافذة تفاصيلها — فتضمن حقوق الجميع دون كشف المفكرة الموحدة.
 // مع equipmentId: يُعاد سجل تلك المعدة وحدها لمن يملك صلاحية عرض المعدات.
 export async function GET(req: NextRequest) {
+  // v127 (تدقيق اختراق): الجلسة أولاً — DDL الشفاء الذاتي لا ينفذ قبل التحقق من الهوية
+  const user = await getAuthUser(req)
+  if (!user) return NextResponse.json({ error: 'unauthorized', message: 'يجب تسجيل الدخول' }, { status: 401 })
   await ensureEquipmentLogSupport()
   try {
-    const user = await getAuthUser(req)
-    if (!user) return NextResponse.json({ error: 'unauthorized', message: 'يجب تسجيل الدخول' }, { status: 401 })
     const { searchParams } = new URL(req.url)
     var equipmentId = searchParams.get('equipmentId') || ''
     // v84: بلا تصفية = المفكرة الكاملة — مدير النظام حصراً
