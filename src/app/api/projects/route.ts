@@ -27,7 +27,8 @@ export async function POST(req: NextRequest) {
     const validationError = validateRequired(body, ['code', 'name', 'client', 'location', 'workType', 'pipeDiameter', 'soilType'])
     if (validationError) return validationError
 
-    const totalLength = parseNumber(body.totalLength, 0)
+    // v127: منع القيم السالبة في الطول والسعر
+    const totalLength = Math.max(0, parseNumber(body.totalLength, 0))
     // v13: سعر المتر لم يعد مطلوباً عند إنشاء المشروع — الأسعار على مستوى خطوط الحفر
     // (v14.2: السعر يُعالج مباشرة في data مع فحص canViewPricing)
     const startDate = parseDate(body.startDate, 0)
@@ -49,7 +50,7 @@ export async function POST(req: NextRequest) {
           // v14.2 SECURITY: سعر المشروع يُقبل فقط من الإدارة العليا ومدير المشروع
           // (canViewPricing — v78 تُضم مدير النظام) — غيرهم يُنشأ المشروع بلا سعر
           pricePerMeter: canViewPricing(user) && (body.pricePerMeter !== undefined && body.pricePerMeter !== null && String(body.pricePerMeter) !== '')
-            ? parseNumber(body.pricePerMeter, 0)
+            ? Math.max(0, parseNumber(body.pricePerMeter, 0))
             : null, 
           soilType: String(body.soilType),
           startDate, expectedEnd, status: VALID_PROJECT_STATUS_CREATE.includes(String(body.status || 'not_started')) ? String(body.status || 'not_started') : 'not_started',
