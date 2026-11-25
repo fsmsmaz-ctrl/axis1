@@ -44,10 +44,12 @@ function eqDisplayValue(field: string, v: any): { ar: string; en: string } {
 }
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  // v127 (تدقيق اختراق): الجلسة أولاً — DDL الشفاء الذاتي لا ينفذ قبل التحقق من الهوية
+  // (نمط equipment/route.ts الصحيح منذ v80)
+  const user = await getAuthUser(req)
+  if (!user) return NextResponse.json({ error: 'unauthorized', message: 'يجب تسجيل الدخول' }, { status: 401 })
   await ensureEquipmentLogSupport()
   try {
-    const user = await getAuthUser(req)
-    if (!user) return NextResponse.json({ error: 'unauthorized', message: 'يجب تسجيل الدخول' }, { status: 401 })
     // SECURITY FIX: تفاصيل المعدة تتضمن سجل الصيانة وتكاليفه — بوابة قراءة
     if (!hasPermission(user.role, 'equipment', user.permissions, user.email)) {
       return NextResponse.json({ error: 'forbidden', message: 'لا تملك صلاحية عرض المعدات' }, { status: 403 })
