@@ -42,16 +42,32 @@ export var RateLimitPresets = {
   read: { maxRequests: 60, windowSeconds: 60, keyPrefix: 'read' } as RateLimitConfig,
 }
 
+// v127: إعادة ضبط عداد حد المعدل — تُستعمل في مسار الدخول عندما تقع محاولة
+// بلوغ حد «الكل-للحساب» لكن كلمة المرور ثبتت صحيحة (ضحية حصار الحساب تدخل،
+// والمهاجم الفاشل لا يصلح العداد أبداً لأن التصفير لا يحدث إلا بجلسة ناجحة)
+export function resetRateLimit(keyPrefix?: string, staticKey?: string): void {
+  var key = (keyPrefix || 'rl') + ':' + (staticKey || '')
+  store.delete(key)
+}
+
 export function checkRateLimit(
   req: Request,
   config: RateLimitConfig
 ): { limited: boolean; retryAfter: number } {
   cleanup()
 
-  var ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
-    || req.headers.get('x-real-ip')
+  // v127 (تدقيق اختراق) — ترتيب الموثوقية: x-real-ip وcf-connecting-ip تضبطهما
+  // المنصة خادمياً ولا يتحكم بهما العميل، وأول x-forwarded-for يتحكم به العميل
+  // (تدويره كان يصفّر حد IP فتبطل حد المعدل). آخر عنصر في XFF هو الذي أضافته
+  // المنصة الموثوقة (العميل يدفع قيمه في البداية).
+  var ip = req.headers.get('x-real-ip')
     || req.headers.get('cf-connecting-ip')
-    || 'unknown'
+    || (function () {
+      var xff = req.headers.get('x-forwarded-for')
+      if (!xff) return 'unknown'
+      var parts = xff.split(',').map(function (p) { return p.trim() }).filter(Boolean)
+      return parts.length > 0 ? parts[parts.length - 1] : 'unknown'
+    })()
 
   var key = (config.keyPrefix || 'rl') + ':' + (config.staticKey || ip)
   var now = Date.now()
