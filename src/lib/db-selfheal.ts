@@ -1073,3 +1073,47 @@ export async function ensureContractorDuesSupport(): Promise<void> {
     console.error('v123: contractor-dues self-heal skipped (will retry):', e)
   }
 }
+
+// ─── v128: درع أمان قاعدة البيانات — تفعيل RLS وإغلاق باب الوصول العام ───
+// المشكلة الموثقة بلوحة Supabase (Security Advisor: 12 خطأ «RLS Disabled in Public»):
+//   جداول النظام كلها في المخطط public وقد وُلدت بلا Row Level Security،
+//   وبصلاحيات افتراضية للدورين المجهولين anon/authenticated — أي شخص يملك
+//   المفتاح العام الذي يظهر في إعدادات المشروع يستطيع نظرياً قراءة/كتابة
+//   جداول الأعمال كاملة (المشتريات، سجل الدخول، فواتير المقاولين، المكتبات،
+//   التذكيرات الشخصية...) متجاوزاً نظام صلاحيات التطبيق بالكامل.
+// الحل (على مستوى الكود فقط — صفر مساس بأي سجل أو بيانات مُدخلة يدوياً):
+//   1) ENABLE ROW LEVEL SECURITY على كل جداول public دون إنشاء أي سياسة عامة:
+//      بمجرد التفعيل يُمنع الدوران المجهولان نهائياً من الجداول، بينما التطبيق
+//      نفسه يتصل بدور postgres المالك للجداول (نفس الاتصال الذي ينفذ الشفاء
+//      الذاتي منذ v42) والمالك لا يتأثر بـ RLS — فتعمل كل الوظائف كما هي
+//      بلا أي تغيير في السلوك.
+//   2) سحب صلاحيات الجداول والتسلسلات من anon/authenticated — عمق دفاعي
+//      إضافي يبقى حتى لو عُطّل RLS يوماً بالخطأ.
+//   3) تثبيت الحماية للجداول المستقبلية عبر ALTER DEFAULT PRIVILEGES — أي
+//      جدول جديد يُنشأ بعد اليوم يُولد مقفلاً أمام المفاتيح العامة تلقائياً.
+// كل العبارات idempotent آمنة للتكرار، تنفذ مرة واحدة لكل تشغيل خادم، وأي
+// فشل يُسجَّل فقط ولا يعطّل الطلب الأصلي — نمط v42..v123 المجرّب نفسه.
+var v128RlsChecked = false
+
+export async function ensureRlsSecurity(): Promise<void> {
+  if (v128RlsChecked) return
+  try {
+    // 1) تفعيل RLS على كل جداول المخطط public (يشمل أي جدول فات من القوائم)
+    await db.$executeRawUnsafe(`DO $$ DECLARE t text; BEGIN FOR t IN SELECT tablename FROM pg_tables WHERE schemaname = 'public' LOOP EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', t); END LOOP; END $$`)
+    // 2) عمق دفاعي: سحب الوصول العام من الجداول والتسلسلات القائمة
+    try {
+      await db.$executeRawUnsafe('REVOKE ALL ON ALL TABLES IN SCHEMA public FROM anon, authenticated')
+      await db.$executeRawUnsafe('REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM anon, authenticated')
+    } catch (revE) { console.warn('v128: public access revoke deferred:', revE) }
+    // 3) الجداول المستقبلية تولد محمية تلقائياً — لا عودة للثغرة مع أي ترقية
+    try {
+      await db.$executeRawUnsafe('ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON TABLES FROM anon, authenticated')
+      await db.$executeRawUnsafe('ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON SEQUENCES FROM anon, authenticated')
+    } catch (dpe) { console.warn('v128: default privileges hardening deferred:', dpe) }
+    // تحقق فعلي قبل تثبيت العلم — لا يثبت إلا وقد صار كل جدول public محمياً
+    var unprotected: Array<{ n: number }> = await db.$queryRawUnsafe<Array<{ n: number }>>("SELECT count(*)::int AS n FROM pg_tables WHERE schemaname = 'public' AND rowsecurity = false")
+    if (unprotected[0] && unprotected[0].n === 0) v128RlsChecked = true
+  } catch (e) {
+    console.error('v128: RLS security self-heal skipped (will retry):', e)
+  }
+}
