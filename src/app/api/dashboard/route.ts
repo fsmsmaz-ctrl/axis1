@@ -3,7 +3,7 @@ import { getAuthUser } from '@/lib/auth-server'
 import { canAccessDashboard, canViewPricing } from '@/lib/auth'
 import { db, cached } from '@/lib/db'
 import { roundMeters, roundMoney } from '@/lib/api-helpers'
-import { ensureAssetOperationalSupport } from '@/lib/db-selfheal'
+import { ensureAssetOperationalSupport, ensureRlsSecurity } from '@/lib/db-selfheal'
 
 // ────────────────────────────────────────────────────────────────
 // Helpers
@@ -175,6 +175,8 @@ export async function GET(req: NextRequest) {
 async function buildDashboard(canSeePrice: boolean, costsPeriod: 'month' | 'year' | 'all' = 'month') {
   // v106: عمود حالة تشغيل الأصول يجب أن يكون موجوداً قبل أي استعلام يلمسه
   await ensureAssetOperationalSupport()
+  // v128: درع RLS — لوحة التحكم أول شاشة تُفتح بعد الدخول فتضمن تفعيل الحماية فور النشر
+  await ensureRlsSecurity()
   const todayRange = getDateRange(0)
   const monthRange = getMonthRange()
   const yearRange = getYearRange()
