@@ -108,6 +108,12 @@ export default function ContractorDuesDialog(props: { open: boolean; onOpenChang
   var [extReason, setExtReason] = useState('')
   var [migBusy, setMigBusy] = useState(false)
   var [migReport, setMigReport] = useState<any>(null)
+  // v128: مساعد استكمال عقود المقاولين — نافذة واحدة لكل الخطوط الناقصة
+  var [bulkOpen, setBulkOpen] = useState(false)
+  var [bulkRows, setBulkRows] = useState<any[]>([])
+  var [bulkCommon, setBulkCommon] = useState('')
+  var [bulkBusy, setBulkBusy] = useState(false)
+  var [bulkProgress, setBulkProgress] = useState<{ done: number; total: number; failures: string[] }>({ done: 0, total: 0, failures: [] })
 
   async function fetchData() {
     setLoading(true)
@@ -135,6 +141,14 @@ export default function ContractorDuesDialog(props: { open: boolean; onOpenChang
   var lines = useMemo(function() { return (data && data.lines) || [] }, [data])
   var invoices = useMemo(function() { return (data && data.invoices) || [] }, [data])
   var viewer = (data && data.viewer) || {}
+
+  // v128: الخطوط التي عقد المقاول فيها غير مكتمل (اسم مفقود أو سعر غير صالح)
+  // — سلسلة الفواتير معلقة عند هذه الخطوط حتى استكمال العقد
+  var incompleteLines = useMemo(function() {
+    return lines.filter(function(l: any) {
+      return !(l.contractorName || '').trim() || !(Number(l.pricePerMeter) > 0)
+    })
+  }, [lines])
 
   var filteredLines = useMemo(function() {
     return lines.filter(function(l: any) {
@@ -219,6 +233,67 @@ export default function ContractorDuesDialog(props: { open: boolean; onOpenChang
       toast.success(d.message || (isRtl ? 'تم' : 'Done'))
       setAgreeOpen(false)
       fetchData()
+    }
+  }
+
+  // ── v128: مساعد استكمال عقود المقاولين دفعة واحدة ──
+  // نفس مسار الخادم (set_agreement) بنفس التحقق والتوثيق — بلا أي منطق جديد على الخادم
+  function openBulkContracts() {
+    setBulkRows(incompleteLines.map(function(l: any) {
+      return {
+        driveLineId: l.driveLineId,
+        lineNumber: l.lineNumber,
+        projectName: l.projectName,
+        name: (l.contractorName || ''),
+        date: l.plannedStartDate ? String(l.plannedStartDate).slice(0, 10) : '',
+        skipped: false,
+      }
+    }))
+    setBulkCommon('')
+    setBulkProgress({ done: 0, total: 0, failures: [] })
+    setBulkOpen(true)
+  }
+
+  function applyBulkCommon() {
+    var nm = bulkCommon.trim()
+    if (!nm) return
+    setBulkRows(bulkRows.map(function(r: any) {
+      return (r.skipped || (r.name || '').trim()) ? r : Object.assign({}, r, { name: nm })
+    }))
+  }
+
+  async function saveBulkContracts() {
+    var targets = bulkRows.filter(function(r: any) { return !r.skipped && (r.name || '').trim() })
+    if (targets.length === 0) {
+      toast.error(isRtl ? 'اكتب اسم المقاول في صف واحد على الأقل (أو استخدم «اسم واحد للكل»)' : 'Fill at least one contractor name')
+      return
+    }
+    setBulkBusy(true)
+    var failures: string[] = []
+    var succeededIds: string[] = []
+    for (var i = 0; i < targets.length; i++) {
+      var r = targets[i]
+      setBulkProgress({ done: i, total: targets.length, failures: failures.slice() })
+      var d = await post('/api/contractor-dues', {
+        action: 'set_agreement',
+        driveLineId: r.driveLineId,
+        contractorName: r.name.trim(),
+        plannedStartDate: (r.date || '').trim() !== '' ? r.date.trim() : undefined,
+      }, 'bulk:' + r.driveLineId)
+      if (d) succeededIds.push(r.driveLineId)
+      else failures.push(r.lineNumber)
+    }
+    setBulkProgress({ done: targets.length, total: targets.length, failures: failures.slice() })
+    setBulkBusy(false)
+    if (failures.length === 0) {
+      toast.success(isRtl ? 'اكتمل استكمال عقود ' + targets.length + ' خط — الفواتير جاهزة للتدفق' : 'Completed ' + targets.length + ' contracts')
+      setBulkOpen(false)
+      fetchData()
+    } else {
+      // الناجحة تُحذف من القائمة — تبقى الفاشلة فقط لإعادة المحاولة
+      setBulkRows(bulkRows.filter(function(x: any) { return succeededIds.indexOf(x.driveLineId) === -1 }))
+      fetchData()
+      toast.error(isRtl ? 'نجح ' + (targets.length - failures.length) + ' وفشل ' + failures.length + ' (' + failures.join('، ') + ') — أعد الحفظ للفاشلة' : 'Saved ' + (targets.length - failures.length) + ', failed ' + failures.length)
     }
   }
 
@@ -399,6 +474,23 @@ export default function ContractorDuesDialog(props: { open: boolean; onOpenChang
               </Button>
             )}
           </div>
+
+          {/* v128: شريط استكمال العقود — يظهر فقط لمن يملك صلاحية الكتابة وهناك خطوط ناقصة */}
+          {incompleteLines.length > 0 && (viewer.canWriteCosts || viewer.canFinanceReview) && (
+            <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 flex items-center justify-between gap-2 flex-wrap">
+              <div className="text-sm min-w-0">
+                <p className="font-semibold text-amber-700 dark:text-amber-400">
+                  {isRtl ? incompleteLines.length + ' من ' + lines.length + ' خطوط عقد المقاول فيها غير مكتمل — الفواتير معلّقة حتى الاستكمال' : incompleteLines.length + ' of ' + lines.length + ' lines lack a contractor contract — invoicing is on hold'}
+                </p>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  {isRtl ? 'اكتب اسم المقاول مرة واحدة وطبّقه على الصفوف الفارغة ثم احفظ — كل عملية تمر بتحقق الخادم وتوثق في سجل التدقيق' : 'Fill once, apply to empty rows, save — every save is validated and audited'}
+                </p>
+              </div>
+              <Button size="sm" onClick={openBulkContracts} className="bg-amber-600 text-white hover:bg-amber-700 shrink-0">
+                {isRtl ? 'استكمال العقود دفعة واحدة' : 'Complete contracts'}
+              </Button>
+            </div>
+          )}
 
           <div className="max-h-[52vh] overflow-y-auto rounded-xl border">
             {loading ? (
@@ -621,6 +713,97 @@ export default function ContractorDuesDialog(props: { open: boolean; onOpenChang
           <DialogFooter>
             <Button variant="outline" onClick={function() { setAgreeOpen(false) }}>{isRtl ? 'إلغاء' : 'Cancel'}</Button>
             <Button disabled={busyId !== null} onClick={saveAgreement}>{busyId ? '...' : (isRtl ? 'حفظ' : 'Save')}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* v128: مساعد استكمال عقود المقاولين — نافذة واحدة لكل الخطوط الناقصة */}
+      <Dialog open={bulkOpen} onOpenChange={function(o: boolean) { if (!bulkBusy) setBulkOpen(o) }}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>{isRtl ? 'استكمال عقود المقاولين — ' + bulkRows.length + ' خط' : 'Complete contractor contracts — ' + bulkRows.length + ' lines'}</DialogTitle>
+            <DialogDescription>
+              {isRtl ? 'اسم المقاول إجباري لكل خط، وتاريخ بدء العمل اختياري، والسعر الحالي لكل خط يبقى كما هو. الصفوف التي يُترك اسمها فارغاً تُتخطى. كل حفظ يمر بنفس تحقق الخادم ويوثق في سجل التدقيق.' : 'Name is required per line; start date optional; existing price stays. Empty rows are skipped. Every save passes server validation and is audited.'}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3">
+            <div className="flex gap-2 items-end">
+              <div className="flex-1 space-y-1.5">
+                <Label>{isRtl ? 'اسم مقاول واحد للكل (اختياري — يملأ الصفوف الفارغة)' : 'One name for all (fills empty rows)'}</Label>
+                <Input value={bulkCommon} onChange={function(e: any) { setBulkCommon(e.target.value) }} placeholder={isRtl ? 'اكتب الاسم ثم اضغط تطبيق' : 'Type a name then Apply'} disabled={bulkBusy} />
+              </div>
+              <Button variant="outline" disabled={bulkBusy || !bulkCommon.trim()} onClick={applyBulkCommon}>{isRtl ? 'تطبيق على الفارغ' : 'Apply'}</Button>
+            </div>
+            <div className="max-h-[40vh] overflow-y-auto divide-y rounded-xl border">
+              {bulkRows.length === 0 ? (
+                <div className="p-6 text-center text-sm text-muted-foreground">{isRtl ? 'لا صفوف — كل العقود مكتملة' : 'Nothing to complete'}</div>
+              ) : bulkRows.map(function(r: any, idx: number) {
+                return (
+                  <div key={r.driveLineId} className={'p-2.5 space-y-2 ' + (r.skipped ? 'opacity-50' : '')}>
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-sm font-semibold min-w-0 truncate">
+                        {r.lineNumber}
+                        <span className="text-muted-foreground font-normal text-xs"> • {r.projectName}</span>
+                      </p>
+                      <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer shrink-0">
+                        <input
+                          type="checkbox"
+                          checked={!r.skipped}
+                          disabled={bulkBusy}
+                          onChange={function(e: any) {
+                            var v = e.target.checked
+                            setBulkRows(bulkRows.map(function(x: any, j: number) { return j === idx ? Object.assign({}, x, { skipped: !v }) : x }))
+                          }}
+                        />
+                        {isRtl ? 'مشمول' : 'Include'}
+                      </label>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div className="space-y-1">
+                        <Label className="text-xs">{isRtl ? 'اسم المقاول *' : 'Contractor name *'}</Label>
+                        <Input
+                          value={r.name}
+                          disabled={bulkBusy || r.skipped}
+                          onChange={function(e: any) {
+                            var v = e.target.value
+                            setBulkRows(bulkRows.map(function(x: any, j: number) { return j === idx ? Object.assign({}, x, { name: v }) : x }))
+                          }}
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs">{isRtl ? 'بدء العمل (اختياري)' : 'Start date (optional)'}</Label>
+                        <Input
+                          type="date"
+                          value={r.date}
+                          disabled={bulkBusy || r.skipped}
+                          onChange={function(e: any) {
+                            var v = e.target.value
+                            setBulkRows(bulkRows.map(function(x: any, j: number) { return j === idx ? Object.assign({}, x, { date: v }) : x }))
+                          }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+            {bulkProgress.total > 0 && (
+              <div className="text-xs">
+                {bulkBusy ? (
+                  <span className="text-muted-foreground">{isRtl ? 'جارٍ الحفظ: ' + bulkProgress.done + ' من ' + bulkProgress.total + ' — لا تغلق النافذة' : 'Saving ' + bulkProgress.done + '/' + bulkProgress.total + ' — keep this open'}</span>
+                ) : bulkProgress.failures.length > 0 ? (
+                  <span className="text-red-600">{isRtl ? 'فشل حفظ: ' + bulkProgress.failures.join('، ') : 'Failed: ' + bulkProgress.failures.join(', ')}</span>
+                ) : null}
+              </div>
+            )}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" disabled={bulkBusy} onClick={function() { setBulkOpen(false) }}>{isRtl ? 'إغلاق' : 'Close'}</Button>
+            <Button disabled={bulkBusy} onClick={saveBulkContracts} className="bg-amber-600 text-white hover:bg-amber-700">
+              {bulkBusy
+                ? (isRtl ? 'جارٍ الحفظ...' : 'Saving...')
+                : (isRtl ? 'حفظ الكل (' + bulkRows.filter(function(r: any) { return !r.skipped && (r.name || '').trim() }).length + ')' : 'Save all')}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
