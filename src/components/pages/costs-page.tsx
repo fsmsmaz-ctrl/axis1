@@ -46,17 +46,17 @@ const categoryLabels: Record<string, { ar: string; en: string }> = {
 }
 
 const categoryColors: Record<string, string> = {
-  labor: '#f97316',
-  fuel: '#06b6d4',
-  maintenance: '#8b5cf6',
-  transport: '#10b981',
-  housing: '#f59e0b',
-  parts: '#ec4899',
-  oil: '#6366f1',
+  labor: '#6E2F16',
+  fuel: '#8C6A3F',
+  maintenance: '#BA9C6F',
+  transport: '#D2A763',
+  housing: '#E0B45C',
+  parts: '#C9A27A',
+  oil: '#A0522D',
   safety: '#ef4444',
-  rental: '#14b8a6',
-  contractor: '#0ea5e9',
-  other: '#64748b',
+  rental: '#7A8B5A',
+  contractor: '#524228',
+  other: '#7A6E5D',
 }
 
 // v37: الفواتير المسترجعة تُعرَف بملاحظتها التي يكتبها مسار الاسترجاع
@@ -422,7 +422,7 @@ export default function CostsPage() {
     return {
       name: isRtl ? (categoryLabels[c.category] ? categoryLabels[c.category].ar : c.category) : (categoryLabels[c.category] ? categoryLabels[c.category].en : c.category),
       value: c.amount,
-      color: categoryColors[c.category] || '#94a3b8',
+      color: categoryColors[c.category] || '#A89B86',
     }
   })
 
@@ -603,7 +603,7 @@ export default function CostsPage() {
             ) : (
               <ResponsiveContainer width="100%" height={Math.max(280, pieData.length * 42)}>
                 <BarChart data={pieData} layout="vertical" margin={{ left: 4, right: 24, top: 4, bottom: 4 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#94a3b8" strokeOpacity={0.25} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#A89B86" strokeOpacity={0.25} />
                   <XAxis type="number" tick={{ fontSize: 11 }} reversed={isRtl} />
                   <YAxis dataKey="name" type="category" tick={{ fontSize: 11 }} width={isRtl ? 110 : 96} orientation={isRtl ? 'right' : 'left'} />
                   <Tooltip
@@ -636,11 +636,11 @@ export default function CostsPage() {
               <AreaChart data={monthlyTrend} margin={{ left: 0, right: 12, top: 8, bottom: 0 }}>
                 <defs>
                   <linearGradient id="costTrendFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#f43f5e" stopOpacity={0.35} />
-                    <stop offset="100%" stopColor="#f43f5e" stopOpacity={0.02} />
+                    <stop offset="0%" stopColor="#9E3B22" stopOpacity={0.35} />
+                    <stop offset="100%" stopColor="#9E3B22" stopOpacity={0.02} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#94a3b8" strokeOpacity={0.25} vertical={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#A89B86" strokeOpacity={0.25} vertical={false} />
                 <XAxis dataKey="name" tick={{ fontSize: 11 }} reversed={isRtl} />
                 <YAxis
                   tick={{ fontSize: 11 }}
@@ -655,10 +655,10 @@ export default function CostsPage() {
                 <Area
                   type="monotone"
                   dataKey="amount"
-                  stroke="#f43f5e"
+                  stroke="#9E3B22"
                   strokeWidth={2.5}
                   fill="url(#costTrendFill)"
-                  dot={{ r: 3, fill: '#f43f5e', strokeWidth: 0 }}
+                  dot={{ r: 3, fill: '#9E3B22', strokeWidth: 0 }}
                   activeDot={{ r: 5 }}
                 />
               </AreaChart>
@@ -774,7 +774,7 @@ export default function CostsPage() {
                 </thead>
                 <tbody>
                   {filteredCosts.map(function(c, idx) {
-                    var catColor = categoryColors[c.category] || '#94a3b8'
+                    var catColor = categoryColors[c.category] || '#A89B86'
                     var catLabel = isRtl
                       ? (categoryLabels[c.category] ? categoryLabels[c.category].ar : c.category)
                       : (categoryLabels[c.category] ? categoryLabels[c.category].en : c.category)

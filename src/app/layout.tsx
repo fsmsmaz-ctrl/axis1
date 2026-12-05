@@ -16,7 +16,7 @@ const tajawal = Tajawal({
 });
 
 export const viewport: Viewport = {
-  themeColor: "#2563eb",
+  themeColor: "#524228",
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
@@ -125,7 +125,7 @@ export default function RootLayout({
                 function axisBuildRecovery() {
                   var wrap = document.createElement('div');
                   wrap.setAttribute('dir', 'rtl');
-                  wrap.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;z-index:2147483000;background:#f8fafc;display:flex;align-items:center;justify-content:center;font-family:system-ui,-apple-system,sans-serif;';
+                  wrap.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;z-index:2147483000;background:#E8DCBD;display:flex;align-items:center;justify-content:center;font-family:system-ui,-apple-system,sans-serif;';
                   var box = document.createElement('div');
                   box.style.cssText = 'text-align:center;padding:24px;max-width:440px;';
                   var icon = document.createElement('div');
@@ -144,11 +144,11 @@ export default function RootLayout({
                   }
                   var btnRetry = document.createElement('button');
                   btnRetry.textContent = 'إعادة المحاولة';
-                  btnRetry.style.cssText = 'padding:10px 18px;background:#2563eb;color:#ffffff;border:none;border-radius:8px;font-size:14px;cursor:pointer;margin:4px;';
+                  btnRetry.style.cssText = 'padding:10px 20px;background:#6E2F16;color:#ffffff;border:none;border-radius:999px;font-size:14px;cursor:pointer;margin:4px;';
                   btnRetry.onclick = function () { window.location.reload(); };
                   var btnFix = document.createElement('button');
                   btnFix.textContent = 'الإصلاح ومسح الذاكرة';
-                  btnFix.style.cssText = 'padding:10px 18px;background:#ffffff;color:#2563eb;border:1px solid #2563eb;border-radius:8px;font-size:14px;cursor:pointer;margin:4px;';
+                  btnFix.style.cssText = 'padding:10px 20px;background:#ffffff;color:#6E2F16;border:1px solid #6E2F16;border-radius:999px;font-size:14px;cursor:pointer;margin:4px;';
                   btnFix.onclick = function () { window.axisRepairAndReload(); };
                   var btnWait = document.createElement('button');
                   btnWait.textContent = 'متابعة الانتظار (شبكة بطيئة)';

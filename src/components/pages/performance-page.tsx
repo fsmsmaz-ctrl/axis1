@@ -297,11 +297,11 @@ export default function PerformancePage() {
                 ) : (
                   <ResponsiveContainer width="100%" height={300}>
                     <BarChart data={lineFinancialData}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+                      <CartesianGrid strokeDasharray="3 3" stroke="#E8DCBD" />
                       <XAxis dataKey="name" tick={{ fontSize: 11 }} />
                       <YAxis tick={{ fontSize: 11 }} />
                       <Tooltip contentStyle={tooltipContentStyle} />
-                      <Bar dataKey="revenue" fill="#10b981" name={isRtl ? 'الإيراد' : 'Revenue'} radius={[4, 4, 0, 0]} />
+                      <Bar dataKey="revenue" fill="#D2A763" name={isRtl ? 'الإيراد' : 'Revenue'} radius={[4, 4, 0, 0]} />
                       <Bar dataKey="cost" fill="#ef4444" name={isRtl ? 'التكلفة' : 'Cost'} radius={[4, 4, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
@@ -323,7 +323,7 @@ export default function PerformancePage() {
                 ) : (
                   <ResponsiveContainer width="100%" height={300}>
                     <BarChart data={lineScoreData}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+                      <CartesianGrid strokeDasharray="3 3" stroke="#E8DCBD" />
                       <XAxis dataKey="name" tick={{ fontSize: 11 }} />
                       <YAxis domain={[0, 100]} tick={{ fontSize: 11 }} />
                       <Tooltip contentStyle={tooltipContentStyle} />
@@ -433,12 +433,12 @@ export default function PerformancePage() {
             ) : (
               <ResponsiveContainer width="100%" height={300}>
                 <BarChart data={comparisonData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E8DCBD" />
                   <XAxis dataKey="name" tick={{ fontSize: 11 }} />
                   <YAxis tick={{ fontSize: 11 }} />
                   <Tooltip contentStyle={tooltipContentStyle} />
-                  <Bar dataKey="meters" fill="#f97316" name={isRtl ? 'أمتار' : 'Meters'} radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="profit" fill="#10b981" name={isRtl ? 'ربح' : 'Profit'} radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="meters" fill="#6E2F16" name={isRtl ? 'أمتار' : 'Meters'} radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="profit" fill="#D2A763" name={isRtl ? 'ربح' : 'Profit'} radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             )}
@@ -457,10 +457,10 @@ export default function PerformancePage() {
             ) : (
               <ResponsiveContainer width="100%" height={300}>
                 <RadarChart data={radarData}>
-                  <PolarGrid stroke="#e5e7eb" />
+                  <PolarGrid stroke="#E8DCBD" />
                   <PolarAngleAxis dataKey="metric" tick={{ fontSize: 11 }} />
                   <PolarRadiusAxis angle={90} domain={[0, 100]} tick={{ fontSize: 10 }} />
-                  <Radar name="Performance" dataKey="value" stroke="#f97316" fill="#f97316" fillOpacity={0.4} />
+                  <Radar name="Performance" dataKey="value" stroke="#6E2F16" fill="#6E2F16" fillOpacity={0.4} />
                   <Tooltip contentStyle={tooltipContentStyle} />
                 </RadarChart>
               </ResponsiveContainer>

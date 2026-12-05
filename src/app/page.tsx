@@ -103,14 +103,16 @@ export default function HomePage() {
   // وبلا أي نص لتفادي وميض تغيّر اللغة. لا منطق هنا — عرض فقط.
   if (checking) {
     return (
-      <div className="min-h-dvh flex flex-col items-center justify-center bg-background gap-5">
+      <div className="hero-surface relative min-h-dvh flex flex-col items-center justify-center gap-6 !rounded-none !border-0">
         <img
-          src="/axis-logo.png"
+          src="/logo-white.png"
           alt="AXIS"
-          className="h-16 w-auto object-contain animate-pulse select-none"
+          className="h-24 w-auto object-contain logo-breathe select-none"
           draggable={false}
         />
-        <Loader2 className="h-5 w-5 animate-spin text-primary" />
+        <div className="relative h-1 w-28 overflow-hidden rounded-full bg-white/15">
+          <div className="top-progress !bottom-0 !h-full" />
+        </div>
       </div>
     )
   }
@@ -207,37 +209,38 @@ export default function HomePage() {
   }
 
   return (
-    <div className="min-h-dvh flex flex-col lg:flex-row" dir={isRtl ? 'rtl' : 'ltr'}>
+    <div className="min-h-dvh flex flex-col lg:flex-row lg:p-4 lg:gap-4" dir={isRtl ? 'rtl' : 'ltr'}>
       {/* قسم العلامة التعريفية: مختصر ومتماسك على الهاتف حتى لا يزيح النموذج تحت خط الطي */}
-      <div className="lg:flex-1 bg-gradient-to-br from-primary to-primary/80 text-primary-foreground p-6 sm:p-8 lg:p-16 flex flex-col justify-between relative overflow-hidden">
-        <div className="absolute inset-0 opacity-10">
-          <div className="absolute top-10 right-10 w-72 h-72 rounded-full bg-white blur-3xl" />
-          <div className="absolute bottom-10 left-10 w-96 h-96 rounded-full bg-white blur-3xl" />
+      <div className="hero-surface lg:flex-1 p-6 sm:p-8 lg:p-14 flex flex-col justify-between relative overflow-hidden rounded-b-[28px] lg:rounded-[32px] !border-x-0 !border-t-0 lg:!border">
+        <div className="absolute inset-0 pointer-events-none" aria-hidden="true">
+          <div className="absolute -top-24 -right-16 w-96 h-96 rounded-full bg-brand-gold/30 blur-3xl" />
+          <div className="absolute -bottom-32 -left-20 w-[28rem] h-[28rem] rounded-full bg-brand-espresso/60 blur-3xl" />
         </div>
         <div className="relative z-10 flex flex-col items-center text-center">
           {/* الشعار مفرّغ (شفاف) — يظهر مباشرة دون صندوق وبحجم أكبر */}
           <img
             src="/logo-white.png"
             alt="AXIS"
-            className="h-20 sm:h-28 lg:h-32 w-auto object-contain drop-shadow-lg mb-3 lg:mb-4"
+            className="h-20 sm:h-28 lg:h-36 w-auto object-contain drop-shadow-[0_10px_30px_rgb(0_0_0/0.25)] mb-3 lg:mb-5"
           />
-          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-wide">AXIS</h1>
-          <p className="text-xs sm:text-sm text-primary-foreground/70 font-light tracking-wider">Pipe Jacking &amp; Microtunneling</p>
+          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-[0.2em]">AXIS</h1>
+          <p className="text-xs sm:text-sm text-white/70 font-light tracking-[0.18em] mt-1">Pipe Jacking &amp; Microtunneling</p>
         </div>
         <div className="relative z-10 space-y-4 lg:space-y-6 pt-4 lg:pt-0">
-          <h2 className="text-xl sm:text-2xl lg:text-4xl font-bold leading-snug lg:leading-tight">{t.heroTitle}</h2>
+          <h2 className="text-xl sm:text-2xl lg:text-[42px] font-extrabold leading-snug lg:leading-[1.2] tracking-tight max-w-xl">{t.heroTitle}</h2>
+          <div className="hidden lg:block h-1 w-16 rounded-full bg-gradient-to-l from-brand-gold to-brand-tan" />
         </div>
-        <div className="relative z-10 text-xs lg:text-sm text-primary-foreground/70 pt-3 lg:pt-0">{t.copyright}</div>
+        <div className="relative z-10 text-xs lg:text-sm text-white/60 pt-3 lg:pt-0">{t.copyright}</div>
       </div>
       {/* نموذج الدخول: مساحة مريحة على الهاتف + احترام المساحات الآمنة أعلى/أسفل */}
-      <div className="lg:flex-1 flex items-center justify-center px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-6 lg:px-16 lg:py-16 bg-background">
-        <div className="w-full max-w-md">
+      <div className="lg:flex-1 flex items-center justify-center px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-6 lg:px-12 lg:py-12">
+        <div className="glass w-full max-w-md rounded-[28px] p-6 sm:p-8 page-enter">
           <div className="flex items-center justify-between mb-6 lg:mb-8">
             <div>
-              <h2 className="text-2xl font-bold">{t.loginTitle}</h2>
+              <h2 className="text-2xl lg:text-[28px] font-extrabold tracking-tight">{t.loginTitle}</h2>
               <p className="text-muted-foreground text-sm mt-1">{t.loginSubtitle}</p>
             </div>
-            <Button variant="ghost" size="sm" onClick={toggleLanguage} className="gap-1.5">
+            <Button variant="outline" size="sm" onClick={toggleLanguage} className="gap-1.5">
               <Globe className="h-4 w-4" />
               <span className="text-sm font-semibold">{t.langBtn}</span>
             </Button>
@@ -278,7 +281,7 @@ export default function HomePage() {
             )}
             {/* v104: تنبيه فشل فحص الجلسة + زر إصلاح ذاكرة الجهاز */}
             {sessionHint && (
-              <Alert className="border-amber-200 bg-amber-50 text-amber-800">
+              <Alert className="border-amber-200 bg-amber-50/90 text-amber-800">
                 <AlertDescription className="space-y-2">
                   <span>
                     {isAr

@@ -321,7 +321,7 @@ export default function MachinesPlanPage() {
     }
     return Object.keys(map).sort().map(function (k) {
       var rows = map[k].slice().sort(function (a, b) { return a.sortIndex - b.sortIndex || (parseDateOnly(a.startDate) as Date).getTime() - (parseDateOnly(b.startDate) as Date).getTime() })
-      var color = viewMode === 'machine' ? (map[k][0].machineColor) : '#475569'
+      var color = viewMode === 'machine' ? (map[k][0].machineColor) : '#524228'
       return { key: k, rows: rows, color: color }
     })
   }, [filtered, viewMode])

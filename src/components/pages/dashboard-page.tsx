@@ -52,16 +52,16 @@ interface DashboardData {
 }
 
 const categoryColors: Record<string, string> = {
-  labor: '#f97316',
-  fuel: '#06b6d4',
-  maintenance: '#8b5cf6',
-  transport: '#10b981',
-  housing: '#f59e0b',
-  parts: '#ec4899',
-  oil: '#6366f1',
+  labor: '#6E2F16',
+  fuel: '#8C6A3F',
+  maintenance: '#BA9C6F',
+  transport: '#D2A763',
+  housing: '#E0B45C',
+  parts: '#C9A27A',
+  oil: '#A0522D',
   safety: '#ef4444',
-  rental: '#14b8a6',
-  other: '#64748b',
+  rental: '#7A8B5A',
+  other: '#7A6E5D',
 }
 
 const categoryLabelsAr: Record<string, string> = {
@@ -222,30 +222,30 @@ export default function DashboardPage({ onNavigate }: { onNavigate: (page: any) 
       <div className="space-y-4">
         {/* Quick-loading skeleton: show the layout structure so the user
             immediately sees what's coming instead of a blank page. */}
+        <div className="hero-surface relative rounded-[28px] p-6 lg:p-8 space-y-3 overflow-hidden">
+          <div className="h-4 w-32 rounded-full bg-white/15" />
+          <div className="h-9 w-64 max-w-full rounded-xl bg-white/20" />
+          <div className="h-4 w-80 max-w-full rounded-lg bg-white/12" />
+        </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {[1, 2, 3, 4].map(function(i) {
             return (
-              <Card key={i}>
-                <CardContent className="p-5">
-                  <div className="flex justify-between">
-                    <div className="space-y-2 flex-1">
-                      <div className="h-3 bg-muted animate-pulse rounded w-3/4" />
-                      <div className="h-7 bg-muted animate-pulse rounded w-1/2" />
-                      <div className="h-3 bg-muted animate-pulse rounded w-2/3" />
-                    </div>
-                    <div className="w-10 h-10 rounded-lg bg-muted animate-pulse" />
-                  </div>
+              <Card key={i} className="py-0">
+                <CardContent className="p-5 space-y-3">
+                  <div className="skeleton-shimmer w-10 h-10 rounded-full" />
+                  <div className="skeleton-shimmer h-7 rounded-lg w-1/2" />
+                  <div className="skeleton-shimmer h-3 rounded-md w-3/4" />
                 </CardContent>
               </Card>
             )
           })}
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          <Card className="lg:col-span-2">
-            <CardContent className="p-6 h-[360px] bg-muted/30 animate-pulse rounded" />
+          <Card className="lg:col-span-2 py-0">
+            <CardContent className="p-6 h-[360px]"><div className="skeleton-shimmer h-full w-full rounded-2xl" /></CardContent>
           </Card>
-          <Card>
-            <CardContent className="p-6 h-[360px] bg-muted/30 animate-pulse rounded" />
+          <Card className="py-0">
+            <CardContent className="p-6 h-[360px]"><div className="skeleton-shimmer h-full w-full rounded-2xl" /></CardContent>
           </Card>
         </div>
       </div>
@@ -356,14 +356,20 @@ export default function DashboardPage({ onNavigate }: { onNavigate: (page: any) 
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">{isRtl ? 'لوحة التحكم' : 'Dashboard'}</h1>
-          <p className="text-sm text-muted-foreground mt-1">
+      {/* v129: رأس اللوحة بطاقة بطل بتدرج هوية محور — نفس العناوين والأزرار */}
+      <div className="hero-surface relative overflow-hidden rounded-[28px] p-6 lg:p-8 flex items-end justify-between flex-wrap gap-5">
+        <img src="/logo-white.png" alt="" aria-hidden="true" draggable={false} className={'pointer-events-none select-none absolute -bottom-8 h-44 w-auto opacity-[0.06] ' + (isRtl ? '-left-6' : '-right-6')} />
+        <div className="relative">
+          <span className="inline-flex items-center gap-2 rounded-full bg-white/12 border border-white/15 px-3 py-1 text-[11px] font-medium text-white/85 backdrop-blur-sm">
+            <span className="h-1.5 w-1.5 rounded-full bg-brand-gold shadow-[0_0_0_3px_rgb(210_167_99/0.25)]" />
+            {greeting(isRtl)}{user?.name ? (isRtl ? '، ' : ', ') + (isRtl ? user.name : (user.nameEn || user.name)) : ''}
+          </span>
+          <h1 className="text-3xl lg:text-[40px] font-extrabold tracking-tight mt-3 leading-tight">{isRtl ? 'لوحة التحكم' : 'Dashboard'}</h1>
+          <p className="text-sm text-white/70 mt-1.5">
             {isRtl ? 'نظرة عامة على جميع المشاريع والعمليات' : 'Overview of all projects and operations'}
           </p>
         </div>
-        <div className="flex items-center gap-2 flex-wrap">
+        <div className="relative flex items-center gap-2 flex-wrap [&_[data-slot=button]]:border-white/25 [&_[data-slot=button]]:bg-white/10 [&_[data-slot=button]]:text-white [&_[data-slot=button]:hover]:bg-white/20 [&_[data-slot=button]]:shadow-none">
           {/* v65 إصلاح: كان الزر يظهر لمدير المشروع أيضاً بينما نقطة النهاية
               /api/admin/recalc-all ترفضه منذ v29 (الإدارة العليا ومدير النظام
               فقط — العملية تعيد كتابة المبالغ المالية) فكان يضغطه ويصله خطأ
@@ -388,7 +394,7 @@ export default function DashboardPage({ onNavigate }: { onNavigate: (page: any) 
             <RefreshCw className="h-4 w-4 ml-2" />
             {isRtl ? 'تحديث' : 'Refresh'}
           </Button>
-          <Button variant="outline" size="sm" className="rounded-full" onClick={function() { onNavigate('reports') }}>
+          <Button variant="outline" size="sm" className="rounded-full !bg-white !text-brand-rust hover:!bg-white/90" onClick={function() { onNavigate('reports') }}>
             <Calendar className="h-4 w-4 ml-2" />
             {isRtl ? 'التقارير' : 'Reports'}
           </Button>
@@ -404,8 +410,9 @@ export default function DashboardPage({ onNavigate }: { onNavigate: (page: any) 
         <PendingApprovalsSection isRtl={isRtl} onChanged={fetchDashboard} />
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="stagger-children grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard
+          featured={!seePricing}
           icon={FolderKanban}
           label={isRtl ? 'المشاريع النشطة' : 'Active Projects'}
           value={'' + stats.activeProjects}
@@ -423,6 +430,7 @@ export default function DashboardPage({ onNavigate }: { onNavigate: (page: any) 
         />
         {seePricing ? (
         <StatCard
+          featured
           icon={DollarSign}
           label={isRtl ? 'الإيرادات' : 'Revenue'}
           value={fmtCurrency(stats.totalRevenue)}
@@ -455,7 +463,7 @@ export default function DashboardPage({ onNavigate }: { onNavigate: (page: any) 
 
       {/* v113: شريط إحصاءات مرن — الخانات تتوزع بالتساوي في صف واحد على الشاشات
           الكبيرة سواء كانت 6 أو 7 خانات، وتلتف بصفوف متوازنة على الهاتف والآيباد */}
-      <div className="flex flex-wrap gap-3">
+      <div className="stagger-children flex flex-wrap gap-3">
         <MiniStat icon={Users} label={isRtl ? 'العمال اليوم' : 'Workers Today'} value={'' + stats.presentWorkers} color="text-blue-600" bg="bg-blue-50" />
         <MiniStat icon={Wrench} label={isRtl ? 'معدات متوقفة' : 'Stopped Eq.'} value={'' + stats.stoppedEquipment} color="text-red-600" bg="bg-red-50" />
         <MiniStat icon={AlertTriangle} label={isRtl ? 'تنبيهات' : 'Alerts'} value={'' + stats.unreadNotifications} color="text-orange-600" bg="bg-orange-50" />
@@ -489,19 +497,19 @@ export default function DashboardPage({ onNavigate }: { onNavigate: (page: any) 
               <AreaChart data={trendData} margin={{ top: 5, right: 10, left: 0, bottom: 5 }}>
                 <defs>
                   <linearGradient id="colorMeters" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#f97316" stopOpacity={0.8} />
-                    <stop offset="95%" stopColor="#f97316" stopOpacity={0} />
+                    <stop offset="5%" stopColor="#6E2F16" stopOpacity={0.8} />
+                    <stop offset="95%" stopColor="#6E2F16" stopOpacity={0} />
                   </linearGradient>
                   <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#10b981" stopOpacity={0.6} />
-                    <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
+                    <stop offset="5%" stopColor="#D2A763" stopOpacity={0.6} />
+                    <stop offset="95%" stopColor="#D2A763" stopOpacity={0} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-                <XAxis dataKey="date" tick={{ fontSize: 11, fill: '#6b7280' }} reversed={isRtl} />
-                <YAxis tick={{ fontSize: 11, fill: '#6b7280' }} orientation={isRtl ? 'right' : 'left'} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#E8DCBD" />
+                <XAxis dataKey="date" tick={{ fontSize: 11, fill: '#7A6E5D' }} reversed={isRtl} />
+                <YAxis tick={{ fontSize: 11, fill: '#7A6E5D' }} orientation={isRtl ? 'right' : 'left'} />
                 <Tooltip
-                  contentStyle={{ direction: isRtl ? 'rtl' : 'ltr', borderRadius: 8, border: '1px solid #e5e7eb', fontSize: 12 }}
+                  contentStyle={{ direction: isRtl ? 'rtl' : 'ltr', borderRadius: 8, border: '1px solid #E8DCBD', fontSize: 12 }}
                   formatter={function(value: any, name: any) {
                     if (name === 'meters') return [fmt(value) + ' ' + (isRtl ? 'م' : 'm'), isRtl ? 'الأمتار' : 'Meters']
                     if (name === 'revenue') return [fmtCurrency(value), isRtl ? 'الإيراد' : 'Revenue']
@@ -510,13 +518,13 @@ export default function DashboardPage({ onNavigate }: { onNavigate: (page: any) 
                     return [value, name]
                   }}
                 />
-                <Area type="monotone" dataKey="meters" stroke="#f97316" fillOpacity={1} fill="url(#colorMeters)" strokeWidth={2} />
+                <Area type="monotone" dataKey="meters" stroke="#6E2F16" fillOpacity={1} fill="url(#colorMeters)" strokeWidth={2} />
                 {seePricing && (
-                <Area type="monotone" dataKey="revenue" stroke="#10b981" fillOpacity={1} fill="url(#colorRevenue)" strokeWidth={2} />
+                <Area type="monotone" dataKey="revenue" stroke="#D2A763" fillOpacity={1} fill="url(#colorRevenue)" strokeWidth={2} />
                 )}
                 {/* v36: خط التكاليف اليومية في المنحنى */}
                 {seePricing && (
-                <Area type="monotone" dataKey="cost" stroke="#8b5cf6" fillOpacity={0} strokeWidth={2} strokeDasharray="4 3" />
+                <Area type="monotone" dataKey="cost" stroke="#BA9C6F" fillOpacity={0} strokeWidth={2} strokeDasharray="4 3" />
                 )}
               </AreaChart>
             </ResponsiveContainer>
@@ -567,7 +575,7 @@ export default function DashboardPage({ onNavigate }: { onNavigate: (page: any) 
                     paddingAngle={2}
                   >
                     {costsByCategory.map(function(entry, idx) {
-                      return <Cell key={idx} fill={categoryColors[entry.category] || '#94a3b8'} />
+                      return <Cell key={idx} fill={categoryColors[entry.category] || '#A89B86'} />
                     })}
                   </Pie>
                   <Tooltip
@@ -918,24 +926,32 @@ export default function DashboardPage({ onNavigate }: { onNavigate: (page: any) 
   )
 }
 
+// v129: تحية حسب الوقت — تظهر في رأس اللوحة
+function greeting(isRtl: boolean) {
+  var h = new Date().getHours()
+  if (h < 12) return isRtl ? 'صباح الخير' : 'Good morning'
+  return isRtl ? 'مساء الخير' : 'Good evening'
+}
+
+// v129: بطاقة إحصاء بأسلوب زجاجي — أيقونة في دائرة بيضاء، القيمة كبيرة، والتسمية تحتها.
+// البطاقة «المميزة» (featured) تأخذ تدرج الهوية البني لتشد العين لأهم رقم.
 function StatCard({
-  icon: Icon, label, value, subtext, color, bgColor,
+  icon: Icon, label, value, subtext, color, bgColor, featured,
 }: {
-  icon: any; label: string; value: string; subtext?: string; color: string; bgColor: string
+  icon: any; label: string; value: string; subtext?: string; color: string; bgColor: string; featured?: boolean
 }) {
   return (
-    <Card className="transition-shadow hover:shadow-md">
-      <CardContent className="p-5">
+    <Card className={'lift py-0 overflow-hidden ' + (featured ? 'hero-surface relative !border-white/15' : '')}>
+      <CardContent className="p-5 relative">
         <div className="flex items-start justify-between gap-3">
-          <div className="flex-1 min-w-0">
-            <p className="text-[13px] text-muted-foreground font-medium">{label}</p>
-            <p className="text-2xl font-bold mt-1.5 truncate text-slate-800">{value}</p>
-            {subtext && <p className="text-xs text-muted-foreground mt-1 truncate">{subtext}</p>}
+          <div className={'w-11 h-11 rounded-full flex items-center justify-center shrink-0 ' + (featured ? 'bg-white/15 ring-1 ring-white/20' : 'bg-white shadow-[0_2px_8px_-2px_rgb(82_66_40/0.18)] ring-1 ring-black/[0.03]')}>
+            <Icon className={'h-5 w-5 ' + (featured ? 'text-white' : color)} />
           </div>
-          <div className={'w-11 h-11 rounded-xl ' + bgColor + ' flex items-center justify-center shrink-0'}>
-            <Icon className={'h-5 w-5 ' + color} />
-          </div>
+          <span aria-hidden="true" className={'mt-1 h-2 w-2 rounded-full ' + (featured ? 'bg-brand-gold' : bgColor)} />
         </div>
+        <p className={'text-[26px] leading-none font-extrabold mt-5 truncate tabular-nums tracking-tight ' + (featured ? 'text-white' : 'text-foreground')}>{value}</p>
+        <p className={'text-[13px] font-semibold mt-2.5 ' + (featured ? 'text-white/90' : 'text-foreground/85')}>{label}</p>
+        {subtext && <p className={'text-xs mt-0.5 truncate ' + (featured ? 'text-white/65' : 'text-muted-foreground')}>{subtext}</p>}
       </CardContent>
     </Card>
   )
@@ -943,15 +959,15 @@ function StatCard({
 
 function MiniStat({ icon: Icon, label, value, color, bg }: { icon: any; label: string; value: string; color: string; bg: string }) {
   return (
-    <Card className="flex-1 min-w-[130px] transition-shadow hover:shadow-md">
+    <Card className="lift flex-1 min-w-[140px] py-0 rounded-2xl">
       <CardContent className="p-3">
-        <div className="flex items-center gap-2.5">
-          <div className={'w-9 h-9 rounded-lg ' + bg + ' flex items-center justify-center shrink-0'}>
+        <div className="flex items-center gap-3">
+          <div className={'w-9 h-9 rounded-full ' + bg + ' flex items-center justify-center shrink-0 ring-1 ring-black/[0.03]'}>
             <Icon className={'h-4 w-4 ' + color} />
           </div>
           <div className="min-w-0">
             <p className="text-[11px] text-muted-foreground truncate">{label}</p>
-            <p className="font-bold text-sm text-slate-800 truncate">{value}</p>
+            <p className="font-bold text-sm text-foreground truncate tabular-nums">{value}</p>
           </div>
         </div>
       </CardContent>

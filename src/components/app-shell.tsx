@@ -109,11 +109,35 @@ const ROLES = [
   { value: 'visitor', ar: 'زائر', en: 'Visitor' },
 ]
 
-// v95: شاشة انتظار موحدة تظهر لحظة تبديل القسم بدل الفراغ الأبيض — نفس هوية النظام (دوّار بألوانه)
+// v95: شاشة انتظار موحدة تظهر لحظة تبديل القسم بدل الفراغ الأبيض
+// v129: هيكل مبدئي للقسم بوميض لامع — يرى المستخدم شكل الصفحة القادمة بدل دوّار في فراغ
 function SectionLoader() {
   return (
-    <div className="flex items-center justify-center py-28" aria-busy="true" role="status">
-      <Loader2 className="h-8 w-8 animate-spin text-primary" />
+    <div className="space-y-5" aria-busy="true" role="status">
+      <div className="flex items-end justify-between gap-4">
+        <div className="space-y-2.5 flex-1">
+          <div className="skeleton-shimmer h-7 w-48 rounded-xl" />
+          <div className="skeleton-shimmer h-4 w-72 max-w-full rounded-lg" />
+        </div>
+        <div className="skeleton-shimmer h-9 w-28 rounded-full" />
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {[0, 1, 2, 3].map(function (i) {
+          return (
+            <div key={i} className="glass rounded-3xl p-5 space-y-3">
+              <div className="skeleton-shimmer h-10 w-10 rounded-full" />
+              <div className="skeleton-shimmer h-7 w-24 rounded-lg" />
+              <div className="skeleton-shimmer h-3.5 w-32 rounded-md" />
+            </div>
+          )
+        })}
+      </div>
+      <div className="glass rounded-3xl p-5 space-y-3">
+        {[0, 1, 2, 3, 4].map(function (i) {
+          return <div key={i} className="skeleton-shimmer h-12 w-full rounded-2xl" />
+        })}
+      </div>
+      <span className="sr-only">جارٍ التحميل…</span>
     </div>
   )
 }
@@ -482,11 +506,11 @@ export default function AppShell() {
   }
 
   return (
-    <div className="min-h-screen bg-muted/30" dir={isRtl ? 'rtl' : 'ltr'}>
+    <div className="min-h-screen" dir={isRtl ? 'rtl' : 'ltr'}>
       {/* خلفية معتمة تظهر وتختفي بتدرج بدل الظهور المفاجئ */}
       <div
         className={cn(
-          "fixed inset-0 bg-black/50 z-40 lg:hidden transition-opacity duration-200",
+          "fixed inset-0 bg-[rgb(40_30_18/0.4)] backdrop-blur-[2px] z-40 lg:hidden transition-opacity duration-200",
           sidebarOpen ? "opacity-100" : "opacity-0 pointer-events-none"
         )}
         onClick={() => setSidebarOpen(false)}
@@ -496,31 +520,35 @@ export default function AppShell() {
       <aside
         onClick={handleSidebarTap}
         className={cn(
-        "mobile-safe-y fixed top-0 bottom-0 z-50 w-80 bg-sidebar border-sidebar-border flex flex-col transition-transform duration-200 lg:translate-x-0",
-        isRtl ? "right-0 border-l" : "left-0 border-r",
+        "mobile-safe-y fixed top-0 bottom-0 z-50 w-80 lg:w-[272px] lg:top-3 lg:bottom-3 bg-sidebar text-sidebar-foreground border-sidebar-border flex flex-col overflow-hidden backdrop-blur-2xl shadow-[0_24px_60px_-24px_rgb(50_30_12/0.6)] transition-transform duration-300 ease-[var(--ease-drawer)] lg:translate-x-0",
+        isRtl ? "right-0 lg:right-3 rounded-l-[28px] lg:rounded-[28px] border-l lg:border" : "left-0 lg:left-3 rounded-r-[28px] lg:rounded-[28px] border-r lg:border",
         sidebarOpen ? "translate-x-0" : (isRtl ? "translate-x-full" : "-translate-x-full")
       )}>
-        <div className="p-5 pb-3 border-b border-sidebar-border">
+        <div className="px-5 pt-5 pb-4">
           <div className="flex items-center gap-2">
-            <img
-              src="/axis-logo.png"
-              alt="AXIS"
-              className="h-14 w-auto object-contain flex-1 min-w-0"
-            />
-            <Button variant="ghost" size="icon" className={cn("lg:hidden shrink-0 h-9 w-9", isRtl ? "-mr-1" : "-ml-1")} onClick={() => setSidebarOpen(false)}>
+            <div className="flex-1 min-w-0 flex items-center">
+              <img
+                src="/logo-white.png"
+                alt="AXIS"
+                className="h-12 w-auto object-contain select-none"
+                draggable={false}
+              />
+            </div>
+            <Button variant="ghost" size="icon" className={cn("lg:hidden shrink-0 h-9 w-9 text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground", isRtl ? "-mr-1" : "-ml-1")} onClick={() => setSidebarOpen(false)}>
               <X className="h-4 w-4" />
             </Button>
           </div>
-          <p className="text-xs text-muted-foreground mt-1 leading-tight">Pipe Jacking Management System</p>
+          <p className="text-[11px] text-sidebar-foreground/55 mt-2 leading-tight tracking-wide">Pipe Jacking Management System</p>
         </div>
+        <div className="mx-5 h-px bg-gradient-to-l from-transparent via-sidebar-foreground/15 to-transparent" />
 
-        <nav className="flex-1 overflow-y-auto p-3.5 lg:p-3 space-y-2 lg:space-y-1">
+        <nav className="flex-1 overflow-y-auto px-3 py-3 space-y-1.5 lg:space-y-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {canManageUsersUI && (
             <button
               onClick={openUserDialog}
-              className="w-full flex items-center gap-3.5 px-4 py-4 lg:py-2.5 rounded-xl text-base lg:text-sm font-medium bg-primary/10 text-primary hover:bg-primary/20 transition-all border border-primary/20 border-dashed"
+              className="pressable w-full flex items-center gap-3 px-3.5 py-3.5 lg:py-2.5 rounded-2xl text-base lg:text-sm font-medium bg-brand-gold/15 text-brand-cream hover:bg-brand-gold/25 border border-brand-gold/35 border-dashed"
             >
-              <UserPlus className="h-[22px] w-[22px] lg:h-5 lg:w-5 shrink-0" />
+              <span className="grid place-items-center h-8 w-8 lg:h-7 lg:w-7 rounded-full bg-brand-gold/25 shrink-0"><UserPlus className="h-[18px] w-[18px] lg:h-4 lg:w-4" /></span>
               <span className="flex-1 text-start">{isAr ? 'إدارة المستخدمين' : 'User Management'}</span>
             </button>
           )}
@@ -532,59 +560,64 @@ export default function AppShell() {
             const unreadCount = item.id === 'notifications' ? notifications.length : 0
             return (
               <button key={item.id} onClick={() => { setCurrentPage(item.id); setSidebarOpen(false) }} onMouseEnter={() => preloadPageChunk(item.id)} onTouchStart={() => preloadPageChunk(item.id)} className={cn(
-                "w-full flex items-center gap-3.5 px-4 py-4 lg:py-2.5 rounded-xl text-base lg:text-sm font-medium transition-all",
-                isActive ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-sm" : "text-sidebar-foreground hover:bg-sidebar-accent"
+                "pressable group w-full flex items-center gap-3 px-3 py-3 lg:py-[9px] rounded-2xl text-base lg:text-[13.5px] font-medium",
+                isActive ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-[0_6px_18px_-8px_rgb(0_0_0/0.45)]" : "text-sidebar-foreground/80 hover:text-sidebar-foreground hover:bg-sidebar-accent"
               )}>
-                <Icon className={cn("h-[22px] w-[22px] lg:h-5 lg:w-5 shrink-0", isActive ? "" : "text-muted-foreground")} />
-                <span className="flex-1 text-start">{label}</span>
-                {unreadCount > 0 && <Badge variant="destructive" className="h-6 min-w-6 lg:h-5 lg:min-w-5 flex items-center justify-center px-1.5 text-[13px] lg:text-xs">{unreadCount}</Badge>}
-                {isActive && <ChevronLeft className={cn("h-4 w-4", isRtl ? "" : "rotate-180")} />}
+                <span className={cn("grid place-items-center h-8 w-8 lg:h-7 lg:w-7 rounded-full shrink-0 transition-colors duration-200", isActive ? "bg-primary/10" : "bg-white/[0.06] group-hover:bg-white/10")}>
+                  <Icon className={cn("h-[18px] w-[18px] lg:h-4 lg:w-4", isActive ? "text-primary" : "text-sidebar-foreground/75")} strokeWidth={isActive ? 2.25 : 2} />
+                </span>
+                <span className="flex-1 text-start truncate">{label}</span>
+                {unreadCount > 0 && <Badge variant="destructive" className="h-6 min-w-6 lg:h-5 lg:min-w-5 flex items-center justify-center px-1.5 text-[12px] lg:text-[11px] tabular-nums border-0 shadow-sm">{unreadCount > 99 ? '99+' : unreadCount}</Badge>}
+                {isActive && <ChevronLeft className={cn("h-4 w-4 opacity-60", isRtl ? "" : "rotate-180")} />}
               </button>
             )
           })}
         </nav>
 
-        <div className="p-3 border-t border-sidebar-border">
+        <div className="p-3 pt-2">
           {/* v48: علامة الإصدار — إن لم تظهر هنا فالنشر الأخير لم يتم بعد */}
-          <p className="text-center text-[10px] text-muted-foreground/60 select-none">v128</p>
+          <p className="text-center text-[10px] text-sidebar-foreground/40 select-none mb-1.5 tabular-nums">v129</p>
           {/* v48: بطاقة المستخدم قابلة للنقر — تفتح الملف الشخصي */}
-          <div className="flex items-center gap-3 p-2 rounded-lg cursor-pointer hover:bg-sidebar-accent transition-colors"
+          <div className="pressable flex items-center gap-3 p-2 rounded-2xl cursor-pointer bg-white/[0.06] hover:bg-white/10 border border-white/[0.08]"
             onClick={function() { setSidebarOpen(false); setCurrentPage('profile') }}
             onMouseEnter={() => preloadPageChunk('profile')}
             onTouchStart={() => preloadPageChunk('profile')}
             title={isRtl ? 'فتح الملف الشخصي' : 'Open profile'}>
-            <Avatar className="h-11 w-11 lg:h-9 lg:w-9 border-2 border-primary/20 shrink-0">
+            <Avatar className="h-11 w-11 lg:h-9 lg:w-9 ring-2 ring-brand-gold/40 shrink-0">
               {user.avatar && <AvatarImage src={user.avatar} alt={isRtl ? user.name : (user.nameEn || user.name)} />}
-              <AvatarFallback className="bg-primary/10 text-primary font-semibold">
+              <AvatarFallback className="bg-gradient-to-br from-brand-gold to-brand-tan text-brand-rust font-bold">
                 {(isRtl ? user.name : (user.nameEn || user.name)).charAt(0)}
               </AvatarFallback>
             </Avatar>
             <div className="flex-1 min-w-0">
               <p className="text-[15px] lg:text-sm font-medium truncate">{isRtl ? user.name : (user.nameEn || user.name)}</p>
-              <p className="text-xs text-muted-foreground">{isRtl ? roleLabels[user.role]?.ar : roleLabels[user.role]?.en}</p>
+              <p className="text-xs text-sidebar-foreground/55 truncate">{isRtl ? roleLabels[user.role]?.ar : roleLabels[user.role]?.en}</p>
             </div>
-            <Button variant="ghost" size="icon" className="h-10 w-10 lg:h-9 lg:w-9 text-muted-foreground hover:text-destructive shrink-0" onClick={function(e) { e.stopPropagation(); handleLogout() }} title={isRtl ? 'تسجيل الخروج' : 'Logout'}>
+            <Button variant="ghost" size="icon" className="h-10 w-10 lg:h-9 lg:w-9 text-sidebar-foreground/60 hover:text-red-300 hover:bg-white/10 shrink-0" onClick={function(e) { e.stopPropagation(); handleLogout() }} title={isRtl ? 'تسجيل الخروج' : 'Logout'}>
               <LogOut className="h-4 w-4" />
             </Button>
           </div>
         </div>
       </aside>
 
-      <div className={isRtl ? "lg:pr-80" : "lg:pl-80"}>
-        <header className="mobile-safe-top sticky top-0 z-30 h-16 bg-background/95 backdrop-blur border-b flex items-center px-3 lg:px-6 gap-2">
+      <div className={isRtl ? "lg:pr-[288px]" : "lg:pl-[288px]"}>
+        <header className="mobile-safe-top sticky top-0 z-30 h-16 bg-[color-mix(in_oklab,var(--background)_72%,transparent)] backdrop-blur-xl border-b border-[var(--glass-border)] lg:mx-4 lg:mt-3 lg:rounded-[22px] lg:border lg:shadow-[var(--glass-shadow)] lg:top-3 flex items-center px-3 lg:px-5 gap-2">
           <Button variant="ghost" size="icon" className="lg:hidden" onClick={() => setSidebarOpen(true)}>
             <Menu className="h-5 w-5" />
           </Button>
 
           <div className="flex-1 min-w-0">
-            <h2 className="text-lg font-semibold truncate">
+            <h2 className="text-lg lg:text-xl font-bold tracking-tight truncate">
               {isRtl ? navItems.find(i => i.id === effectivePage)?.labelAr : navItems.find(i => i.id === effectivePage)?.labelEn}
             </h2>
+            <p className="hidden sm:block text-xs text-muted-foreground truncate">
+              {new Date().toLocaleDateString(isAr ? 'ar-OM' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+            </p>
           </div>
 
-          <Button variant="ghost" size="sm" onClick={toggleLanguage} className="gap-1.5">
+          <Button variant="outline" size="sm" onClick={toggleLanguage} className="gap-1.5 h-9">
             <Globe className="h-4 w-4" />
-            <span className="text-sm">{isRtl ? 'EN' : 'ع'}</span>
+            <span className="text-sm font-semibold">{isRtl ? 'EN' : 'ع'}</span>
           </Button>
 
           {/* زر التنبيهات في الأعلى — متاح لكل المستخدمين.
@@ -592,10 +625,10 @@ export default function AppShell() {
               تنبيهاته الموجهة إليه أو العامة حسب الصلاحيات */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" className="relative" aria-label={isAr ? 'التنبيهات' : 'Notifications'}>
-                <Bell className="h-5 w-5" />
+              <Button variant="outline" size="icon" className="relative" aria-label={isAr ? 'التنبيهات' : 'Notifications'}>
+                <Bell className="h-[18px] w-[18px]" />
                 {notifications.length > 0 && (
-                  <span className={cn("absolute -top-1 h-5 w-5 rounded-full bg-destructive text-destructive-foreground text-xs flex items-center justify-center", isRtl ? "-left-1" : "-right-1")}>
+                  <span className={cn("absolute -top-1 h-5 min-w-5 px-1 rounded-full bg-destructive text-white text-[10px] font-bold tabular-nums flex items-center justify-center ring-2 ring-background", isRtl ? "-left-1" : "-right-1")}>
                     {notifications.length > 9 ? '9+' : notifications.length}
                   </span>
                 )}
@@ -636,20 +669,23 @@ export default function AppShell() {
             </DropdownMenuContent>
           </DropdownMenu>
 
-          <Avatar className="h-9 w-9 border-2 border-primary/20 shrink-0">
-            <AvatarFallback className="bg-primary/10 text-primary text-sm font-semibold">
+          <Avatar className="h-9 w-9 ring-2 ring-white/80 shadow-sm shrink-0">
+            <AvatarFallback className="bg-gradient-to-br from-brand-gold to-brand-tan text-brand-rust text-sm font-bold">
               {(isRtl ? user.name : (user.nameEn || user.name)).charAt(0)}
             </AvatarFallback>
           </Avatar>
         </header>
 
-        <main className="p-3 pb-24 lg:p-6 max-w-[1600px] mx-auto">
+        <main className="p-3 pb-28 lg:px-4 lg:pt-5 lg:pb-8 max-w-[1600px] mx-auto">
           {/* v80: حدود خطأ لكل قسم — خطأ رسم في صفحة واحدة لا يأسقط التطبيق كله */}
           <SectionErrorBoundary
             key={effectivePage}
             sectionName={(isRtl ? navItems.find(i => i.id === effectivePage)?.labelAr : navItems.find(i => i.id === effectivePage)?.labelEn) || effectivePage}
           >
-            {renderPage()}
+            {/* v129: دخول هادئ للقسم عند كل تبديل (المفتاح يعيد تشغيل الحركة) */}
+            <div key={effectivePage} className="page-enter">
+              {renderPage()}
+            </div>
           </SectionErrorBoundary>
         </main>
       </div>
@@ -657,7 +693,7 @@ export default function AppShell() {
 
       {/* شريط التنقل السفلي السريع — للهاتف فقط (يخفى على شاشات lg وأكبر) */}
       <nav
-        className="mobile-bottom-nav fixed bottom-0 inset-x-0 z-30 lg:hidden bg-background/95 backdrop-blur border-t flex items-stretch justify-around"
+        className="mobile-bottom-nav fixed bottom-2 inset-x-2.5 z-30 lg:hidden rounded-[26px] bg-[color-mix(in_oklab,var(--sidebar)_100%,transparent)] text-sidebar-foreground backdrop-blur-2xl border border-white/10 shadow-[0_18px_40px_-16px_rgb(40_25_10/0.55)] flex items-stretch justify-around px-1.5"
         dir={isRtl ? 'rtl' : 'ltr'}
       >
         {bottomItems.map((item) => {
@@ -670,20 +706,22 @@ export default function AppShell() {
               onMouseEnter={() => preloadPageChunk(item.id)}
               onTouchStart={() => preloadPageChunk(item.id)}
               className={cn(
-                'flex flex-col items-center justify-center gap-1 min-h-[62px] flex-1 px-1 text-[11px] font-medium transition-colors',
-                isActive ? 'text-primary' : 'text-muted-foreground active:bg-muted/60'
+                'pressable flex flex-col items-center justify-center gap-1 min-h-[60px] flex-1 px-1 text-[11px] font-medium',
+                isActive ? 'text-sidebar-foreground' : 'text-sidebar-foreground/60'
               )}
             >
-              <Icon className="h-[22px] w-[22px] shrink-0" />
+              <span className={cn('grid place-items-center h-8 w-12 rounded-full transition-colors duration-200', isActive ? 'bg-sidebar-primary text-sidebar-primary-foreground' : '')}>
+                <Icon className="h-5 w-5 shrink-0" />
+              </span>
               <span className="truncate max-w-full">{isRtl ? item.labelAr : item.labelEn}</span>
             </button>
           )
         })}
         <button
           onClick={() => setSidebarOpen(true)}
-          className="flex flex-col items-center justify-center gap-1 min-h-[62px] flex-1 px-1 text-[11px] font-medium text-muted-foreground transition-colors active:bg-muted/60"
+          className="pressable flex flex-col items-center justify-center gap-1 min-h-[60px] flex-1 px-1 text-[11px] font-medium text-sidebar-foreground/60"
         >
-          <Menu className="h-[22px] w-[22px] shrink-0" />
+          <span className="grid place-items-center h-8 w-12 rounded-full"><Menu className="h-5 w-5 shrink-0" /></span>
           <span>{isRtl ? 'المزيد' : 'More'}</span>
         </button>
       </nav>
