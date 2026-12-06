@@ -528,7 +528,7 @@ export default function AppShell() {
           <div className="flex items-center gap-2">
             <div className="flex-1 min-w-0 flex items-center">
               <img
-                src="/logo-white.png"
+                src="/brand/axis-logo-light.svg"
                 alt="AXIS"
                 className="h-12 w-auto object-contain select-none"
                 draggable={false}
@@ -576,7 +576,7 @@ export default function AppShell() {
 
         <div className="p-3 pt-2">
           {/* v48: علامة الإصدار — إن لم تظهر هنا فالنشر الأخير لم يتم بعد */}
-          <p className="text-center text-[10px] text-sidebar-foreground/40 select-none mb-1.5 tabular-nums">v129</p>
+          <p className="text-center text-[10px] text-sidebar-foreground/40 select-none mb-1.5 tabular-nums">v130</p>
           {/* v48: بطاقة المستخدم قابلة للنقر — تفتح الملف الشخصي */}
           <div className="pressable flex items-center gap-3 p-2 rounded-2xl cursor-pointer bg-white/[0.06] hover:bg-white/10 border border-white/[0.08]"
             onClick={function() { setSidebarOpen(false); setCurrentPage('profile') }}

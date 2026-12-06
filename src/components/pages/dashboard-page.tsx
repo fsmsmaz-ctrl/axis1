@@ -358,7 +358,7 @@ export default function DashboardPage({ onNavigate }: { onNavigate: (page: any) 
     <div className="space-y-6">
       {/* v129: رأس اللوحة بطاقة بطل بتدرج هوية محور — نفس العناوين والأزرار */}
       <div className="hero-surface relative overflow-hidden rounded-[28px] p-6 lg:p-8 flex items-end justify-between flex-wrap gap-5">
-        <img src="/logo-white.png" alt="" aria-hidden="true" draggable={false} className={'pointer-events-none select-none absolute -bottom-8 h-44 w-auto opacity-[0.06] ' + (isRtl ? '-left-6' : '-right-6')} />
+        <img src="/brand/axis-logo-light.svg" alt="" aria-hidden="true" draggable={false} className={'pointer-events-none select-none absolute -bottom-8 h-44 w-auto opacity-[0.06] ' + (isRtl ? '-left-6' : '-right-6')} />
         <div className="relative">
           <span className="inline-flex items-center gap-2 rounded-full bg-white/12 border border-white/15 px-3 py-1 text-[11px] font-medium text-white/85 backdrop-blur-sm">
             <span className="h-1.5 w-1.5 rounded-full bg-brand-gold shadow-[0_0_0_3px_rgb(210_167_99/0.25)]" />

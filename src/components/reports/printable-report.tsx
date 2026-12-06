@@ -43,7 +43,7 @@ export function PrintableReport({ data, generatedBy, showRevenue = true }: { dat
     <div className="pr-doc" dir={isRtl ? 'rtl' : 'ltr'}>
       {/* ─── Official header ─── */}
       <div className="pr-head">
-        <img src="/logo.png" alt="AXIS" className="pr-logo" />
+        <img src="/brand/axis-logo-compact.svg" alt="AXIS" className="pr-logo" />
         <div style={{ flex: 1 }}>
           <div className="pr-brand">AXIS</div>
           <div className="pr-sub">{isRtl ? 'أنظمة دفع الأنابيب والأنفاق الدقيقة' : 'Pipe Jacking & Microtunneling Systems'}</div>

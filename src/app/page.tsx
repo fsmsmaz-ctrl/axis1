@@ -105,7 +105,7 @@ export default function HomePage() {
     return (
       <div className="hero-surface relative min-h-dvh flex flex-col items-center justify-center gap-6 !rounded-none !border-0">
         <img
-          src="/logo-white.png"
+          src="/brand/axis-logo-light.svg"
           alt="AXIS"
           className="h-24 w-auto object-contain logo-breathe select-none"
           draggable={false}
@@ -219,7 +219,7 @@ export default function HomePage() {
         <div className="relative z-10 flex flex-col items-center text-center">
           {/* الشعار مفرّغ (شفاف) — يظهر مباشرة دون صندوق وبحجم أكبر */}
           <img
-            src="/logo-white.png"
+            src="/brand/axis-logo-light.svg"
             alt="AXIS"
             className="h-20 sm:h-28 lg:h-36 w-auto object-contain drop-shadow-[0_10px_30px_rgb(0_0_0/0.25)] mb-3 lg:mb-5"
           />
