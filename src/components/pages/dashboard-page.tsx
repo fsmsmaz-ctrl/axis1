@@ -9,7 +9,7 @@ import {
   Activity, TrendingUp, TrendingDown, DollarSign, Wallet,
   Users, AlertTriangle, Wrench, FolderKanban, ArrowLeft,
   Trophy, AlertCircle, Calendar, RefreshCw, Receipt, Check, X, Loader2,
-  ClipboardCheck, CheckCircle2, Package
+  ClipboardCheck, CheckCircle2, Package, Eye, EyeOff
 } from 'lucide-react'
 import {
   ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid,
@@ -131,6 +131,9 @@ export default function DashboardPage({ onNavigate }: { onNavigate: (page: any) 
   const [error, setError] = useState<string | null>(null)
   const [recalculating, setRecalculating] = useState(false)
   // v36: نطاق توزيع التكاليف — الفواتير المسترجعة تحمل تواريخها الأصلية (قد تكون لأشهر سابقة)
+  // v132: أرقام الإيرادات وصافي الربح مخفية افتراضياً — زر العين يظهرها ويخفيها
+  const [showRevenue, setShowRevenue] = useState(false)
+  const [showProfit, setShowProfit] = useState(false)
   const [costsPeriod, setCostsPeriod] = useState<'month' | 'year' | 'all'>('month')
   const language = useAppStore((s) => s.language)
   const token = useAppStore((s) => s.token)
@@ -437,6 +440,7 @@ export default function DashboardPage({ onNavigate }: { onNavigate: (page: any) 
           subtext={fmtCurrency(stats.revenueThisMonth) + ' ' + (isRtl ? 'هذا الشهر' : 'this month')}
           color="text-emerald-600"
           bgColor="bg-emerald-50"
+          secret={{ shown: showRevenue, onToggle: function () { setShowRevenue(function (v) { return !v }) }, isRtl: isRtl }}
         />
         ) : (
         // v14.2: بدل الإيرادات — التكاليف الكلية (الإيرادات سرية للمشرف وغيره)
@@ -457,6 +461,7 @@ export default function DashboardPage({ onNavigate }: { onNavigate: (page: any) 
           subtext={stats.netProfit >= 0 ? ('+' + ((stats.netProfit / Math.max(stats.totalRevenue, 1)) * 100).toFixed(1) + '% ' + (isRtl ? 'هامش' : 'margin')) : ''}
           color={stats.netProfit >= 0 ? 'text-emerald-600' : 'text-red-600'}
           bgColor={stats.netProfit >= 0 ? 'bg-emerald-50' : 'bg-red-50'}
+          secret={{ shown: showProfit, onToggle: function () { setShowProfit(function (v) { return !v }) }, isRtl: isRtl }}
         />
         )}
       </div>
@@ -936,10 +941,13 @@ function greeting(isRtl: boolean) {
 // v129: بطاقة إحصاء بأسلوب زجاجي — أيقونة في دائرة بيضاء، القيمة كبيرة، والتسمية تحتها.
 // البطاقة «المميزة» (featured) تأخذ تدرج الهوية البني لتشد العين لأهم رقم.
 function StatCard({
-  icon: Icon, label, value, subtext, color, bgColor, featured,
+  icon: Icon, label, value, subtext, color, bgColor, featured, secret,
 }: {
   icon: any; label: string; value: string; subtext?: string; color: string; bgColor: string; featured?: boolean
+  secret?: { shown: boolean; onToggle: () => void; isRtl: boolean }
 }) {
+  // v132: بطاقة سرية — تُخفى القيمة والسطر الفرعي حتى يضغط المستخدم على العين
+  var masked = !!secret && !secret.shown
   return (
     <Card className={'lift py-0 overflow-hidden ' + (featured ? 'hero-surface relative !border-white/15' : '')}>
       <CardContent className="p-5 relative">
@@ -947,11 +955,24 @@ function StatCard({
           <div className={'w-11 h-11 rounded-full flex items-center justify-center shrink-0 ' + (featured ? 'bg-white/15 ring-1 ring-white/20' : 'bg-white shadow-[0_2px_8px_-2px_rgb(82_66_40/0.18)] ring-1 ring-black/[0.03]')}>
             <Icon className={'h-5 w-5 ' + (featured ? 'text-white' : color)} />
           </div>
+          {secret ? (
+            <button
+              type="button"
+              onClick={secret.onToggle}
+              aria-pressed={secret.shown}
+              aria-label={secret.shown ? (secret.isRtl ? 'إخفاء الأرقام' : 'Hide amounts') : (secret.isRtl ? 'إظهار الأرقام' : 'Show amounts')}
+              title={secret.shown ? (secret.isRtl ? 'إخفاء الأرقام' : 'Hide amounts') : (secret.isRtl ? 'إظهار الأرقام' : 'Show amounts')}
+              className={'pressable -mt-1 -me-1 grid place-items-center h-9 w-9 rounded-full shrink-0 ' + (featured ? 'text-white/80 hover:text-white hover:bg-white/15' : 'text-muted-foreground hover:text-foreground hover:bg-foreground/[0.06]')}
+            >
+              {secret.shown ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}
+            </button>
+          ) : (
           <span aria-hidden="true" className={'mt-1 h-2 w-2 rounded-full ' + (featured ? 'bg-brand-gold' : bgColor)} />
+          )}
         </div>
-        <p className={'text-[26px] leading-none font-extrabold mt-5 truncate tabular-nums tracking-tight ' + (featured ? 'text-white' : 'text-foreground')}>{value}</p>
+        <p key={masked ? 'm' : 'v'} className={'title-swap text-[26px] leading-none font-extrabold mt-5 truncate tabular-nums tracking-tight ' + (featured ? 'text-white' : 'text-foreground')}>{masked ? <span aria-label={secret!.isRtl ? 'مخفي' : 'Hidden'} className="tracking-[0.12em] select-none">••••••</span> : value}</p>
         <p className={'text-[13px] font-semibold mt-2.5 ' + (featured ? 'text-white/90' : 'text-foreground/85')}>{label}</p>
-        {subtext && <p className={'text-xs mt-0.5 truncate ' + (featured ? 'text-white/65' : 'text-muted-foreground')}>{subtext}</p>}
+        {subtext && <p className={'text-xs mt-0.5 truncate ' + (featured ? 'text-white/65' : 'text-muted-foreground')}>{masked ? '••••' : subtext}</p>}
       </CardContent>
     </Card>
   )
