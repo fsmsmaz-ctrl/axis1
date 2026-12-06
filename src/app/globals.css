@@ -809,3 +809,104 @@ button,
   .pressable:active { transform: none; }
 }
 @keyframes axis-fade { from { opacity: 0; } to { opacity: 1; } }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   v131 — صقل التفاصيل: الطباعة العربية، الملمس، الحالات، والانتقالات
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ملمس حبيبي خفيف جداً فوق خلفية التطبيق — يكسر التدرج الرقمي المسطح
+   ويعطي إحساس مادة حقيقية (طبقة خلفية واحدة، بلا عنصر فوق المحتوى) */
+:root {
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.32 0 0 0 0 0.24 0 0 0 0 0.14 0 0 0 0.055 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+body {
+  background: var(--grain), var(--app-bg);
+  background-color: var(--background);
+  background-attachment: fixed;
+}
+
+/* الحروف العربية متصلة — أي تباعد سالب أو موجب يقطع وصلها ويشوّه الكلمة.
+   نُلغي التباعد في الاتجاه العربي، ونُبقيه للنصوص اللاتينية الصريحة (AXIS…) */
+[dir="rtl"] :is(.tracking-tight, .tracking-tighter, .tracking-wide, .tracking-wider):not(:lang(en)) {
+  letter-spacing: 0;
+}
+
+/* أسطر متوازنة في العناوين، ولا كلمة يتيمة آخر الفقرة */
+/* text-wrap-style وحدها (لا الاختصار text-wrap) كي لا تُلغي truncate/nowrap */
+:where(h1, h2, h3, [data-slot="card-title"], [data-slot="dialog-title"]) { text-wrap-style: balance; }
+:where(p, [data-slot="card-description"], [data-slot="dialog-description"]) { text-wrap-style: pretty; }
+
+/* عناصر النماذج الأصلية بلون الهوية بدل الأزرق الافتراضي */
+:root { accent-color: var(--color-brand-rust); caret-color: var(--color-brand-rust); }
+.dark { accent-color: var(--color-brand-gold); caret-color: var(--color-brand-gold); }
+
+/* حلقة تركيز موحدة لمستخدمي لوحة المفاتيح — لا تظهر عند النقر بالماوس أو اللمس */
+:where(button, a, [role="button"], [tabindex]):focus-visible {
+  outline: 2px solid var(--color-brand-gold);
+  outline-offset: 2px;
+}
+
+/* الحقول: حدّ أوضح قليلاً عند المرور بالماوس قبل التركيز */
+@media (hover: hover) and (pointer: fine) {
+  [data-slot="input"]:hover:not(:focus-visible):not(:disabled),
+  [data-slot="textarea"]:hover:not(:focus-visible):not(:disabled),
+  [data-slot="select-trigger"]:hover:not(:disabled) {
+    border-color: oklch(0.42 0.04 60 / 0.32);
+  }
+  .dark [data-slot="input"]:hover:not(:focus-visible):not(:disabled),
+  .dark [data-slot="textarea"]:hover:not(:focus-visible):not(:disabled),
+  .dark [data-slot="select-trigger"]:hover:not(:disabled) {
+    border-color: oklch(1 0 0 / 0.25);
+  }
+}
+
+/* النوافذ الحوارية: تظهر من 97% مع تلاشٍ بمنحنى خروج قوي — لا من فراغ.
+   (التمركز يتم بخاصية translate المستقلة فلا يتعارض مع transform هنا) */
+@keyframes axis-dialog-in {
+  from { opacity: 0; transform: scale(0.97); }
+  to { opacity: 1; transform: scale(1); }
+}
+[data-slot="dialog-content"][data-state="open"],
+[data-slot="alert-dialog-content"][data-state="open"] {
+  animation: axis-dialog-in 240ms var(--ease-out-strong);
+}
+
+/* عنوان القسم في الرأس: تبديل ناعم بتمويه خفيف يدمج القديم بالجديد */
+@keyframes axis-title-in {
+  from { opacity: 0; filter: blur(3px); transform: translateY(3px); }
+  to { opacity: 1; filter: blur(0); transform: translateY(0); }
+}
+.title-swap { animation: axis-title-in 260ms var(--ease-out-strong) backwards; }
+
+/* الرأس يزداد عمقاً مع التمرير (تحسين تدريجي للمتصفحات الداعمة فقط) */
+@supports (animation-timeline: scroll()) {
+  @keyframes axis-header-elevate {
+    from { box-shadow: 0 0 0 0 transparent; }
+    to { box-shadow: 0 1px 0 0 oklch(1 0 0 / 0.5) inset, 0 14px 34px -18px oklch(0.30 0.05 50 / 0.35); }
+  }
+  .header-elevate {
+    animation: axis-header-elevate linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0 96px;
+  }
+}
+
+/* شارة العدّاد: تنبثق عند ظهورها أول مرة بدل الظهور المفاجئ */
+.badge-pop {
+  transition: transform 260ms var(--ease-out-strong), opacity 200ms ease;
+  @starting-style { transform: scale(0.6); opacity: 0; }
+}
+
+/* رؤوس الجداول: هادئة ومتراجعة بصرياً كي تبرز البيانات نفسها */
+[data-slot="table-head"] {
+  color: var(--muted-foreground);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="dialog-content"][data-state="open"],
+  [data-slot="alert-dialog-content"][data-state="open"] { animation: axis-fade 160ms ease !important; }
+  .title-swap { animation: axis-fade 160ms ease !important; }
+  .badge-pop { transition: none; }
+}

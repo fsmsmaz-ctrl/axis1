@@ -538,7 +538,7 @@ export default function AppShell() {
               <X className="h-4 w-4" />
             </Button>
           </div>
-          <p className="text-[11px] text-sidebar-foreground/55 mt-2 leading-tight tracking-wide">Pipe Jacking Management System</p>
+          <p lang="en" className="text-[11px] text-sidebar-foreground/55 mt-2 leading-tight tracking-wide">Pipe Jacking Management System</p>
         </div>
         <div className="mx-5 h-px bg-gradient-to-l from-transparent via-sidebar-foreground/15 to-transparent" />
 
@@ -567,7 +567,7 @@ export default function AppShell() {
                   <Icon className={cn("h-[18px] w-[18px] lg:h-4 lg:w-4", isActive ? "text-primary" : "text-sidebar-foreground/75")} strokeWidth={isActive ? 2.25 : 2} />
                 </span>
                 <span className="flex-1 text-start truncate">{label}</span>
-                {unreadCount > 0 && <Badge variant="destructive" className="h-6 min-w-6 lg:h-5 lg:min-w-5 flex items-center justify-center px-1.5 text-[12px] lg:text-[11px] tabular-nums border-0 shadow-sm">{unreadCount > 99 ? '99+' : unreadCount}</Badge>}
+                {unreadCount > 0 && <Badge variant="destructive" className="badge-pop h-6 min-w-6 lg:h-5 lg:min-w-5 flex items-center justify-center px-1.5 text-[12px] lg:text-[11px] tabular-nums border-0 shadow-sm">{unreadCount > 99 ? '99+' : unreadCount}</Badge>}
                 {isActive && <ChevronLeft className={cn("h-4 w-4 opacity-60", isRtl ? "" : "rotate-180")} />}
               </button>
             )
@@ -576,7 +576,7 @@ export default function AppShell() {
 
         <div className="p-3 pt-2">
           {/* v48: علامة الإصدار — إن لم تظهر هنا فالنشر الأخير لم يتم بعد */}
-          <p className="text-center text-[10px] text-sidebar-foreground/40 select-none mb-1.5 tabular-nums">v130</p>
+          <p className="text-center text-[10px] text-sidebar-foreground/40 select-none mb-1.5 tabular-nums">v131</p>
           {/* v48: بطاقة المستخدم قابلة للنقر — تفتح الملف الشخصي */}
           <div className="pressable flex items-center gap-3 p-2 rounded-2xl cursor-pointer bg-white/[0.06] hover:bg-white/10 border border-white/[0.08]"
             onClick={function() { setSidebarOpen(false); setCurrentPage('profile') }}
@@ -601,13 +601,13 @@ export default function AppShell() {
       </aside>
 
       <div className={isRtl ? "lg:pr-[288px]" : "lg:pl-[288px]"}>
-        <header className="mobile-safe-top sticky top-0 z-30 h-16 bg-[color-mix(in_oklab,var(--background)_72%,transparent)] backdrop-blur-xl border-b border-[var(--glass-border)] lg:mx-4 lg:mt-3 lg:rounded-[22px] lg:border lg:shadow-[var(--glass-shadow)] lg:top-3 flex items-center px-3 lg:px-5 gap-2">
+        <header className="header-elevate mobile-safe-top sticky top-0 z-30 h-16 bg-[color-mix(in_oklab,var(--background)_72%,transparent)] backdrop-blur-xl border-b border-[var(--glass-border)] lg:mx-4 lg:mt-3 lg:rounded-[22px] lg:border lg:shadow-[var(--glass-shadow)] lg:top-3 flex items-center px-3 lg:px-5 gap-2">
           <Button variant="ghost" size="icon" className="lg:hidden" onClick={() => setSidebarOpen(true)}>
             <Menu className="h-5 w-5" />
           </Button>
 
           <div className="flex-1 min-w-0">
-            <h2 className="text-lg lg:text-xl font-bold tracking-tight truncate">
+            <h2 key={effectivePage} className="title-swap text-lg lg:text-xl font-bold tracking-tight truncate">
               {isRtl ? navItems.find(i => i.id === effectivePage)?.labelAr : navItems.find(i => i.id === effectivePage)?.labelEn}
             </h2>
             <p className="hidden sm:block text-xs text-muted-foreground truncate">
@@ -628,7 +628,7 @@ export default function AppShell() {
               <Button variant="outline" size="icon" className="relative" aria-label={isAr ? 'التنبيهات' : 'Notifications'}>
                 <Bell className="h-[18px] w-[18px]" />
                 {notifications.length > 0 && (
-                  <span className={cn("absolute -top-1 h-5 min-w-5 px-1 rounded-full bg-destructive text-white text-[10px] font-bold tabular-nums flex items-center justify-center ring-2 ring-background", isRtl ? "-left-1" : "-right-1")}>
+                  <span className={cn("badge-pop absolute -top-1 h-5 min-w-5 px-1 rounded-full bg-destructive text-white text-[10px] font-bold tabular-nums flex items-center justify-center ring-2 ring-background", isRtl ? "-left-1" : "-right-1")}>
                     {notifications.length > 9 ? '9+' : notifications.length}
                   </span>
                 )}
