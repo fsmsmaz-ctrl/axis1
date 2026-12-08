@@ -262,7 +262,9 @@ export function parseInvoiceWorkbook(buffer: Buffer, fileName: string): ImportAn
   // 1) قراءة الملف
   var wb: XLSX.WorkBook
   try {
-    wb = XLSX.read(buffer, { type: 'buffer', cellDates: true })
+    // v134 (تدقيق أمني): تقليص سطح التحليل — نقرأ القيم فقط ونُطفئ تحليل الصيغ
+    // والتنسيقات وHTML والماكرو والتعليقات التي لا يحتاجها الاستيراد (تخفيف لثغرات xlsx 0.18)
+    wb = XLSX.read(buffer, { type: 'buffer', cellDates: true, cellFormula: false, cellHTML: false, cellStyles: false, bookVBA: false, bookFiles: false, bookProps: false, WTF: false })
   } catch (e: any) {
     base.message = 'تعذر قراءة الملف — تأكد أنه ملف إكسل سليم (xlsx أو xls أو csv)'
     return base
