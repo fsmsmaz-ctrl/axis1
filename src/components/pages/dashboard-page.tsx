@@ -22,6 +22,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { canViewPricing, canAccessDashboard, normalizeRole, SYSTEM_ADMIN_EMAIL } from '@/lib/auth'
 import { reportDayName } from '@/lib/day-name'
 import { fmtNum } from '@/lib/report-labels'
+import { useDashboardInsights, DecisionBar, InsightsGrid } from '@/components/dashboard/dashboard-insights'
 
 interface DashboardData {
   stats: {
@@ -135,6 +136,8 @@ export default function DashboardPage({ onNavigate }: { onNavigate: (page: any) 
   const [showRevenue, setShowRevenue] = useState(false)
   const [showProfit, setShowProfit] = useState(false)
   const [costsPeriod, setCostsPeriod] = useState<'month' | 'year' | 'all'>('month')
+  // v133: ملخصات الأقسام الأخرى — تُجلب مع اللوحة نفسها
+  const insights = useDashboardInsights()
   const language = useAppStore((s) => s.language)
   const token = useAppStore((s) => s.token)
   const user = useAppStore((s) => s.user)
@@ -156,6 +159,7 @@ export default function DashboardPage({ onNavigate }: { onNavigate: (page: any) 
   const isRtl = language === 'ar'
 
   async function fetchDashboard() {
+    insights.reload()
     setLoading(true)
     setError(null)
     try {
@@ -409,8 +413,13 @@ export default function DashboardPage({ onNavigate }: { onNavigate: (page: any) 
           التقارير اليومية، وبعد القرار يختفي التقرير من القائمة
           v63: أول كتلة في اللوحة قبل بطاقات الإحصاءات — يراه المعتمد فور فتح
           اللوحة على أي جهاز دون أي تمرير */}
+      {/* v133: شريط «يحتاج قرارك الآن» — كل ما ينتظر قراراً في سطر واحد */}
+      <DecisionBar data={insights.data} onNavigate={onNavigate} />
+
       {canApproveReports && (
+        <div id="pending-reports" className="scroll-mt-24">
         <PendingApprovalsSection isRtl={isRtl} onChanged={fetchDashboard} />
+        </div>
       )}
 
       <div className="stagger-children grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -479,6 +488,9 @@ export default function DashboardPage({ onNavigate }: { onNavigate: (page: any) 
         <MiniStat icon={TrendingDown} label={isRtl ? 'تكاليف الشهر' : 'Month Costs'} value={fmtCurrency(stats.monthCosts)} color="text-purple-600" bg="bg-purple-50" />
         <MiniStat icon={Activity} label={isRtl ? 'أمتار الشهر' : 'Month Meters'} value={fmt(stats.metersThisMonth) + ' م'} color="text-cyan-600" bg="bg-cyan-50" />
       </div>
+
+      {/* v133: ملخصات الأقسام — خطوط الحفر، الماكينات، التزام التقارير، السلامة، الصيانة، المال، المهام، الإجازات، التشطيبات */}
+      <InsightsGrid data={insights.data} error={insights.error} reload={insights.reload} onNavigate={onNavigate} />
 
       {/* v59: قسم «تقارير بانتظار الاعتماد» نُقل إلى أعلى اللوحة في v63 —
           كان هنا بعد بطاقات الإحصاءات فيتطلب تمريراً طويلاً على الهاتف
@@ -925,7 +937,9 @@ export default function DashboardPage({ onNavigate }: { onNavigate: (page: any) 
 
       {/* v48: مراجعة فواتير المشتريات — الإدارة العليا ومدير النظام فقط */}
       {canReviewInvoices && (
+        <div id="purchase-review" className="scroll-mt-24">
         <InvoicesReviewSection isRtl={isRtl} projects={(data && data.projects) || []} onChanged={fetchDashboard} />
+        </div>
       )}
     </div>
   )
